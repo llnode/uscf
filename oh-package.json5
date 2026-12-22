@@ -1,6 +1,6 @@
 {
   "name": "uscf-harmony",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "modelVersion": "6.0.0",
   "description": "HarmonyOS native client for USCardForum (https://www.uscardforum.com)",
   "dependencies": {}

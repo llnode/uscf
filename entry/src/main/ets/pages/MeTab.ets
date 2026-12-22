@@ -296,7 +296,7 @@ export struct MeTab {
             .alignItems(HorizontalAlign.Start)
             .padding(18)
             .borderRadius(18)
-            .backgroundColor($r('app.color.card_bg'))
+            .backgroundColor($r('app.color.group_bg'))
             .border({ width: 0.5, color: $r('app.color.border_subtle') })
           } else {
             Column({ space: 14 }) {
@@ -343,7 +343,7 @@ export struct MeTab {
             .width('100%')
             .padding(16)
             .borderRadius(18)
-            .backgroundColor($r('app.color.card_bg'))
+            .backgroundColor($r('app.color.group_bg'))
             .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
             // Personal activity sections
@@ -402,7 +402,7 @@ export struct MeTab {
                       .width('100%')
                       .padding(12)
                       .borderRadius(14)
-                      .backgroundColor($r('app.color.card_bg'))
+                      .backgroundColor($r('app.color.group_bg'))
                       .border({ width: 0.5, color: $r('app.color.border_subtle') })
                       .onClick(() => {
                         if (n.topicId > 0) {
@@ -449,7 +449,7 @@ export struct MeTab {
                       .width('100%')
                       .padding(12)
                       .borderRadius(14)
-                      .backgroundColor($r('app.color.card_bg'))
+                      .backgroundColor($r('app.color.group_bg'))
                       .border({ width: 0.5, color: $r('app.color.border_subtle') })
                       .onClick(() => {
                         if (item.topicId > 0) {

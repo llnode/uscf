@@ -201,7 +201,7 @@ export struct UserProfileView {
             .width('100%')
             .padding(16)
             .borderRadius(18)
-            .backgroundColor($r('app.color.card_bg'))
+            .backgroundColor($r('app.color.group_bg'))
             .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
             Row({ space: 8 }) {
@@ -249,7 +249,7 @@ export struct UserProfileView {
                   .width('100%')
                   .padding(14)
                   .borderRadius(14)
-                  .backgroundColor($r('app.color.card_bg'))
+                  .backgroundColor($r('app.color.group_bg'))
                   .border({ width: 0.5, color: $r('app.color.border_subtle') })
                   .onClick(() => {
                     this.onOpenTopicRoute({

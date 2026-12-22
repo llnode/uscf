@@ -229,7 +229,7 @@ export struct SearchTab {
                     .padding({ left: 13, right: 13, top: 7, bottom: 7 })
                     .margin({ right: 8, bottom: 8 })
                     .borderRadius(16)
-                    .backgroundColor($r('app.color.card_bg'))
+                    .backgroundColor($r('app.color.group_bg'))
                     .border({ width: 0.5, color: $r('app.color.border_subtle') })
                     .onClick(() => {
                       this.triggerQuickQuery(tag);
@@ -371,7 +371,7 @@ export struct SearchTab {
               .width('100%')
               .padding({ left: 16, right: 16, top: 14, bottom: 14 })
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
               .onClick(() => {
                 this.onOpenTopicRoute({

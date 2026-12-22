@@ -200,7 +200,7 @@ export struct CategoriesTab {
               .width('100%')
               .padding({ left: 14, right: 16, top: 14, bottom: 14 })
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
               .onClick(() => {
                 this.onOpenCategory({
@@ -228,7 +228,7 @@ export struct CategoriesTab {
         .height(this.topInset + 14)
         .linearGradient({
           angle: 180,
-          colors: [[$r('app.color.page_bg'), 0.0], [$r('app.color.page_bg'), 0.55], [Color.Transparent, 1.0]]
+          colors: [[$r('app.color.page_bg'), 0.0], [$r('app.color.page_bg'), 0.58], [$r('app.color.page_bg_fade'), 1.0]]
         })
         .hitTestBehavior(HitTestMode.None)
 

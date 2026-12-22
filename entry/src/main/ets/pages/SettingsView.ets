@@ -215,7 +215,7 @@ export struct SettingsRootView {
     .padding({ left: 12, right: 12, top: 11, bottom: 11 })
     .backgroundColor(this.splitMode && this.selectedSection === sectionId
       ? $r('app.color.surface_tint')
-      : $r('app.color.card_bg'))
+      : $r('app.color.group_bg'))
     .onClick(() => {
       this.onSelectSection(sectionId);
     })
@@ -294,7 +294,7 @@ export struct SettingsRootView {
           .height(38)
           .padding({ left: 12, right: 12 })
           .borderRadius(14)
-          .backgroundColor($r('app.color.card_bg'))
+          .backgroundColor($r('app.color.group_bg'))
           .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
           // Group 1: Account & Session
@@ -331,7 +331,7 @@ export struct SettingsRootView {
                 .padding({ left: 12, right: 12, top: 12, bottom: 12 })
                 .backgroundColor(this.splitMode && this.selectedSection === 'account'
                   ? $r('app.color.surface_tint')
-                  : $r('app.color.card_bg'))
+                  : $r('app.color.group_bg'))
                 .onClick(() => {
                   this.onSelectSection('account');
                 })
@@ -339,7 +339,7 @@ export struct SettingsRootView {
               .width('100%')
               .borderRadius(18)
               .clip(true)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
             }
             .width('100%')
@@ -404,7 +404,7 @@ export struct SettingsRootView {
                   .padding({ left: 12, right: 12, top: 11, bottom: 11 })
                   .backgroundColor(this.splitMode && this.selectedSection === 'icons'
                     ? $r('app.color.surface_tint')
-                    : $r('app.color.card_bg'))
+                    : $r('app.color.group_bg'))
                   .onClick(() => {
                     this.onSelectSection('icons');
                   })
@@ -433,7 +433,7 @@ export struct SettingsRootView {
               .width('100%')
               .borderRadius(18)
               .clip(true)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
             }
             .width('100%')
@@ -467,7 +467,7 @@ export struct SettingsRootView {
               .width('100%')
               .borderRadius(18)
               .clip(true)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
             }
             .width('100%')
@@ -492,8 +492,8 @@ export struct SettingsRootView {
                   this.settingNavRow(
                     $r('sys.symbol.info_circle'),
                     '关于美卡论坛',
-                    '纯本地鸿蒙原生客户端 · v0.5.2',
-                    'v0.5.2',
+                    '纯本地鸿蒙原生客户端 · v0.5.3',
+                    'v0.5.3',
                     'about'
                   )
                 }
@@ -501,7 +501,7 @@ export struct SettingsRootView {
               .width('100%')
               .borderRadius(18)
               .clip(true)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
             }
             .width('100%')
@@ -772,7 +772,7 @@ export struct SettingsDetailView {
       .alignItems(HorizontalAlign.Start)
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       Column({ space: 0 }) {
@@ -821,7 +821,7 @@ export struct SettingsDetailView {
       }
       .width('100%')
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -852,7 +852,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       // Accent Palette Card
@@ -890,7 +890,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       // HarmonyOS 7 Liquid Glass Thickness
@@ -917,7 +917,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -959,7 +959,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
       .alignItems(VerticalAlign.Center)
 
@@ -1008,7 +1008,7 @@ export struct SettingsDetailView {
       .width('100%')
       .borderRadius(20)
       .clip(true)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       // Card 3: 4 Paired Light + Dark Icon Groups (8 Icons Total)
@@ -1116,7 +1116,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(14)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -1188,7 +1188,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       // List density card
@@ -1219,7 +1219,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -1252,7 +1252,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       Column({ space: 12 }) {
@@ -1296,7 +1296,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -1331,7 +1331,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -1367,7 +1367,7 @@ export struct SettingsDetailView {
       .width('100%')
       .padding(16)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -1451,7 +1451,7 @@ export struct SettingsDetailView {
       }
       .width('100%')
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')
@@ -1469,7 +1469,7 @@ export struct SettingsDetailView {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.text_primary'))
-        Text('版本 0.5.2 · 包名 com.cex.uscf')
+        Text('版本 0.5.3 · 包名 com.cex.uscf')
           .fontSize(12.5)
           .fontColor($r('app.color.text_tertiary'))
         Text('100% 纯本地原生 ArkUI + 同源安全会话架构，不接入任何第三方云中转或统计 SDK。')
@@ -1483,7 +1483,7 @@ export struct SettingsDetailView {
       .alignItems(HorizontalAlign.Center)
       .padding(22)
       .borderRadius(20)
-      .backgroundColor($r('app.color.card_bg'))
+      .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
     }
     .width('100%')

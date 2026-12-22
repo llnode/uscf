@@ -537,7 +537,7 @@ export struct ComposeTopicOverlay {
                     .borderRadius(15)
                     .backgroundColor(this.selectedCategoryId === cat.id
                       ? this.accentColor
-                      : $r('app.color.card_bg'))
+                      : $r('app.color.group_bg'))
                     .border({ width: 0.5, color: $r('app.color.border_subtle') })
                     .onClick(() => {
                       this.selectedCategoryId = cat.id;
@@ -558,7 +558,7 @@ export struct ComposeTopicOverlay {
               .fontSize(16)
               .fontWeight(FontWeight.Medium)
               .borderRadius(14)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .fontColor($r('app.color.text_primary'))
               .onChange((val: string) => {
                 this.titleText = val;
@@ -568,7 +568,7 @@ export struct ComposeTopicOverlay {
               .height(38)
               .fontSize(13)
               .borderRadius(14)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .fontColor($r('app.color.text_primary'))
               .onChange((val: string) => {
                 this.tagsText = val;
@@ -674,7 +674,7 @@ export struct ComposeTopicOverlay {
                 .height(230)
                 .fontSize(15)
                 .borderRadius(14)
-                .backgroundColor($r('app.color.card_bg'))
+                .backgroundColor($r('app.color.group_bg'))
                 .fontColor($r('app.color.text_primary'))
                 .onChange((val: string) => {
                   this.bodyText = val;
@@ -703,7 +703,7 @@ export struct ComposeTopicOverlay {
               .constraintSize({ minHeight: 230 })
               .padding(14)
               .borderRadius(14)
-              .backgroundColor($r('app.color.card_bg'))
+              .backgroundColor($r('app.color.group_bg'))
               .border({ width: 0.5, color: $r('app.color.border_subtle') })
             }
           }
