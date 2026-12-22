@@ -1,0 +1,29 @@
+# HarmonyOS / Hvigor build artifacts
+.hvigor/
+build/
+entry/build/
+oh_modules/
+entry/oh_modules/
+.cxx/
+.preview/
+local.properties
+*.hap
+*.hsp
+*.app
+
+# Signing certificates & secrets (never commit!)
+*.p12
+*.p7b
+*.cer
+*.csr
+*.keystore
+*.jks
+material/
+
+# IDE & OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+node_modules/

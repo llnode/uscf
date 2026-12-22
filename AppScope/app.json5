@@ -1,0 +1,19 @@
+{
+  "app": {
+    "bundleName": "com.cex.uscf",
+    "vendor": "CEX LIMITED",
+    "versionCode": 1000011,
+    "versionName": "0.5.2",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name",
+    "alternateIcons": [
+      { "name": "uscf_b4_dark", "icon": "$media:app_icon_b4_dark" },
+      { "name": "uscf_b1_light", "icon": "$media:app_icon_b1_light" },
+      { "name": "uscf_b1_dark", "icon": "$media:app_icon_b1_dark" },
+      { "name": "uscf_b2_light", "icon": "$media:app_icon_b2_light" },
+      { "name": "uscf_b2_dark", "icon": "$media:app_icon_b2_dark" },
+      { "name": "uscf_b3_light", "icon": "$media:app_icon_b3_light" },
+      { "name": "uscf_b3_dark", "icon": "$media:app_icon_b3_dark" }
+    ]
+  }
+}
