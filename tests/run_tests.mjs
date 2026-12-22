@@ -371,37 +371,42 @@ test('TopicProgressStore persists per-topic reading floors with LRU and resume p
   assert.equal(progressStore.resolveResumeFloor(0, 0), 1);
 });
 
-test('WorkspaceLayoutPolicy computes Qly 1/2/3-column responsive layouts', () => {
-  const phone = layoutPolicy.computeWorkspaceMetrics(390, false);
+test('WorkspaceLayoutPolicy computes Qly 1/3-column responsive layouts and draggable list width clamping', () => {
+  const phone = layoutPolicy.computeWorkspaceMetrics(390);
   assert.equal(phone.splitMode, false);
   assert.equal(phone.showSidebar, false);
   assert.equal(phone.showBottomDock, true);
 
-  const compactFoldable = layoutPolicy.computeWorkspaceMetrics(640, false);
+  const compactFoldable = layoutPolicy.computeWorkspaceMetrics(640);
   assert.equal(compactFoldable.splitMode, true);
   assert.equal(compactFoldable.showSidebar, true);
+  assert.equal(compactFoldable.showBottomDock, false);
   assert.equal(compactFoldable.compactRail, true);
   assert.equal(compactFoldable.sidebarWidth, 62);
-  assert.ok(compactFoldable.listPaneWidth >= 236);
-  assert.ok(compactFoldable.readerPaneWidth >= 320);
+  assert.ok(compactFoldable.listPaneWidth >= 204);
+  assert.ok(compactFoldable.readerPaneWidth >= 260);
 
-  const foldable = layoutPolicy.computeWorkspaceMetrics(748, false);
+  const foldable = layoutPolicy.computeWorkspaceMetrics(748);
   assert.equal(foldable.splitMode, true);
   assert.equal(foldable.showSidebar, true);
   assert.equal(foldable.compactRail, true);
   assert.equal(foldable.sidebarWidth, 68);
-  assert.ok(foldable.listPaneWidth >= 244 && foldable.listPaneWidth <= 320);
-  assert.ok(foldable.readerPaneWidth >= 360);
+  assert.ok(foldable.listPaneWidth >= 236 && foldable.listPaneWidth <= 380);
+  assert.ok(foldable.readerPaneWidth >= 300);
 
-  const tabletLandscape = layoutPolicy.computeWorkspaceMetrics(1120, false);
+  const tabletLandscape = layoutPolicy.computeWorkspaceMetrics(1120);
   assert.equal(tabletLandscape.splitMode, true);
   assert.equal(tabletLandscape.compactRail, false);
   assert.equal(tabletLandscape.sidebarWidth, 176);
 
-  const collapsed = layoutPolicy.computeWorkspaceMetrics(748, true);
-  assert.equal(collapsed.splitMode, true);
-  assert.equal(collapsed.showSidebar, false);
-  assert.equal(collapsed.showBottomDock, true);
+  // Qly draggable width respects custom preferred width and clamps cleanly to responsive bounds
+  const customWide = layoutPolicy.computeWorkspaceMetrics(1120, 420);
+  assert.equal(customWide.listPaneWidth, 420);
+  const clampedTooSmall = layoutPolicy.computeWorkspaceMetrics(1120, 90);
+  assert.equal(clampedTooSmall.listPaneWidth, clampedTooSmall.minListWidth);
+  const clampedTooLarge = layoutPolicy.computeWorkspaceMetrics(1120, 999);
+  assert.equal(clampedTooLarge.listPaneWidth, clampedTooLarge.maxListWidth);
+  assert.ok(clampedTooLarge.readerPaneWidth >= 360);
 });
 
 test('EmojiCatalog normalizes CDN URLs, parses /emojis.json, and resolves all 34 reactions', () => {

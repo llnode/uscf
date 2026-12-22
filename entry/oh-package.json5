@@ -1,6 +1,6 @@
 {
   "name": "entry",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "modelVersion": "6.0.0",
   "description": "USCF HarmonyOS entry HAP module",
   "dependencies": {}

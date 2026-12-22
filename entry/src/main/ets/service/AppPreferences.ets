@@ -30,6 +30,7 @@ const KEY_REMEMBER_FLOOR: string = 'remember_floor_v1';
 const KEY_UPLOAD_QUALITY: string = 'upload_quality_v1';
 const KEY_APP_ICON_PAIR: string = 'app_icon_pair_v1';
 const KEY_APP_ICON_MODE: string = 'app_icon_mode_v1';
+const KEY_SPLIT_LIST_WIDTH: string = 'split_list_width_v1';
 const MAX_HISTORY: number = 15;
 
 export type ThemeModeType = 'system' | 'light' | 'dark';
@@ -50,6 +51,7 @@ export const STORAGE_REMEMBER_FLOOR: string = 'uscfRememberFloor';
 export const STORAGE_UPLOAD_QUALITY: string = 'uscfUploadQuality';
 export const STORAGE_APP_ICON_PAIR: string = 'uscfAppIconPair';
 export const STORAGE_APP_ICON_MODE: string = 'uscfAppIconMode';
+export const STORAGE_SPLIT_LIST_WIDTH: string = 'uscfSplitListWidth';
 
 export interface AccentChoice {
   name: string;
@@ -105,6 +107,7 @@ export class AppPreferences {
   private static cachedUploadQuality: UploadQualityType = 'high';
   private static cachedAppIconPair: UscfIconPairId = DEFAULT_USCF_ICON_PAIR;
   private static cachedAppIconMode: UscfIconMode = DEFAULT_USCF_ICON_MODE;
+  private static cachedSplitListWidth: number = 0;
   private static topicFloorMap: Map<number, TopicFloorEntry> = new Map<number, TopicFloorEntry>();
   private static floorRevision: number = 0;
   private static themeModeHook: ThemeModeHook | undefined = undefined;
@@ -190,6 +193,11 @@ export class AppPreferences {
       const iconModeVal = store.getSync(KEY_APP_ICON_MODE, DEFAULT_USCF_ICON_MODE) as string;
       AppPreferences.cachedAppIconMode = normalizeIconMode(iconModeVal);
 
+      const splitW = store.getSync(KEY_SPLIT_LIST_WIDTH, 0) as number;
+      if (typeof splitW === 'number' && !isNaN(splitW) && splitW >= 0 && splitW <= 640) {
+        AppPreferences.cachedSplitListWidth = Math.round(splitW);
+      }
+
       const rawFloors = store.getSync(KEY_TOPIC_FLOORS, '[]') as string;
       AppPreferences.topicFloorMap = parseTopicFloorMap(rawFloors);
     } catch (_) {
@@ -209,6 +217,7 @@ export class AppPreferences {
     AppStorage.setOrCreate<string>(STORAGE_UPLOAD_QUALITY, AppPreferences.cachedUploadQuality);
     AppStorage.setOrCreate<string>(STORAGE_APP_ICON_PAIR, AppPreferences.cachedAppIconPair);
     AppStorage.setOrCreate<string>(STORAGE_APP_ICON_MODE, AppPreferences.cachedAppIconMode);
+    AppStorage.setOrCreate<number>(STORAGE_SPLIT_LIST_WIDTH, AppPreferences.cachedSplitListWidth);
   }
 
   public static getSearchHistory(): string[] {
@@ -369,6 +378,17 @@ export class AppPreferences {
     AppPreferences.cachedAppIconMode = safe;
     AppStorage.setOrCreate<string>(STORAGE_APP_ICON_MODE, safe);
     AppPreferences.flushValue(KEY_APP_ICON_MODE, safe);
+  }
+
+  public static getSplitListWidth(): number {
+    return AppPreferences.cachedSplitListWidth;
+  }
+
+  public static setSplitListWidth(widthVp: number): void {
+    const clean = isNaN(widthVp) || widthVp <= 0 ? 0 : Math.max(160, Math.min(640, Math.round(widthVp)));
+    AppPreferences.cachedSplitListWidth = clean;
+    AppStorage.setOrCreate<number>(STORAGE_SPLIT_LIST_WIDTH, clean);
+    AppPreferences.flushValue(KEY_SPLIT_LIST_WIDTH, clean);
   }
 
   public static getTrackedTopicCount(): number {

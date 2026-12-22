@@ -2,6 +2,7 @@ import { AvatarBadge } from '../components/CommonWidgets';
 import { ComposeTopicOverlay, ImageViewerOverlay } from '../components/Modals';
 import { FloatingGlassTabDock } from '../components/UscfGlassKit';
 import { WebSessionOverlay } from '../components/WebSessionOverlay';
+import { ResizableWorkspaceSplit } from '../components/WorkspaceSplitDivider';
 import { AppLogger } from '../core/AppLogger';
 import { DEFAULT_USCF_ICON_MODE, DEFAULT_USCF_ICON_PAIR } from '../core/AppIconPolicy';
 import { resolveResumeFloor } from '../core/TopicProgressStore';
@@ -81,7 +82,7 @@ struct Index {
   @State private loadingCategories: boolean = false;
   @State private currentUser: DiscourseUser | undefined = undefined;
   @State private fontScale: number = 1.0;
-  @State private sidebarCollapsed: boolean = false;
+  @State private preferredSplitListWidth: number = 0;
 
   // Qly + Qwitter 3-column split-pane state
   @State private splitCategoryRoute: CategoryRouteParam | undefined = undefined;
@@ -105,7 +106,8 @@ struct Index {
 
   aboutToAppear(): void {
     this.fontScale = AppPreferences.getFontScale();
-    this.isSplitMode = computeWorkspaceMetrics(this.effectiveLayoutWidth(), this.sidebarCollapsed).splitMode;
+    this.preferredSplitListWidth = AppPreferences.getSplitListWidth();
+    this.isSplitMode = computeWorkspaceMetrics(this.effectiveLayoutWidth(), this.preferredSplitListWidth).splitMode;
     const listener: BridgeListener = {
       onStateChanged: (state: BridgeState, message: string) => {
         AppLogger.info(`Index onStateChanged prev=${this.bridgeState} next=${state} msg=${message}`);
@@ -155,7 +157,7 @@ struct Index {
   }
 
   private workspaceMetrics(): WorkspaceMetrics {
-    return computeWorkspaceMetrics(this.effectiveLayoutWidth(), this.sidebarCollapsed);
+    return computeWorkspaceMetrics(this.effectiveLayoutWidth(), this.preferredSplitListWidth);
   }
 
   private syncPhoneMirrorPop(): void {
@@ -170,7 +172,7 @@ struct Index {
 
   private onLayoutWidthChanged(): void {
     const w = this.effectiveLayoutWidth();
-    const nextSplit = computeWorkspaceMetrics(w, this.sidebarCollapsed).splitMode;
+    const nextSplit = computeWorkspaceMetrics(w, this.preferredSplitListWidth).splitMode;
     if (nextSplit === this.isSplitMode) {
       return;
     }
@@ -181,7 +183,6 @@ struct Index {
     if (!prevSplit && nextSplit) {
       // Folded Phone -> Unfolded Foldable/Tablet:
       // Migrate any pushed phone NavDestination routes into the 3-column workspace & clear phone stack immediately!
-      this.sidebarCollapsed = false;
       let migratedCategory: CategoryRouteParam | undefined = undefined;
       const migratedTopics: TopicRouteParam[] = [];
       let migratedUser = '';
@@ -659,10 +660,10 @@ struct Index {
     })
   }
 
-  // Qwitter-modeled Left Sidebar:
+  // Qwitter-modeled Left Sidebar (always visible in split mode; no collapse button):
   // Top: App Brand Icon -> Upper nav (首页 / 搜索 / 通知) + Prominent Compose Button
   // Blank spacer
-  // Bottom-pinned: 设置 (gearshape) + 我的 (user Avatar / profile) + Collapse rail toggle
+  // Bottom-pinned: 设置 (gearshape) + 我的 (user Avatar / profile)
   @Builder
   private buildQwitterSideRail(metrics: WorkspaceMetrics) {
     Column() {
@@ -694,22 +695,11 @@ struct Index {
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.text_primary'))
             .layoutWeight(1)
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(15)
-              .fontColor([$r('app.color.text_tertiary')])
-          }
-          .width(30)
-          .height(30)
-          .backgroundColor($r('app.color.elevated_bg'))
-          .onClick(() => {
-            this.sidebarCollapsed = true;
-          })
         }
         .width('100%')
         .height(46)
         .margin({ top: this.topInset + 4 })
-        .padding({ left: 10, right: 6 })
+        .padding({ left: 10, right: 10 })
         .alignItems(VerticalAlign.Center)
         .onClick(() => {
           this.selectTab(0);
@@ -792,20 +782,6 @@ struct Index {
           .alignItems(HorizontalAlign.Center)
           .onClick(() => {
             this.selectTab(3);
-          })
-
-          // Subtle collapse rail button at very bottom on compact rail
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(13)
-              .fontColor([$r('app.color.text_tertiary')])
-          }
-          .width(30)
-          .height(30)
-          .margin({ top: 2 })
-          .backgroundColor($r('app.color.elevated_bg'))
-          .onClick(() => {
-            this.sidebarCollapsed = true;
           })
         } else {
           this.wideRailTabItem(4, $r('sys.symbol.gearshape_fill'), $r('sys.symbol.gearshape'), '设置')
@@ -893,14 +869,11 @@ struct Index {
         loadingCategories: this.loadingCategories,
         currentUser: this.currentUser,
         fontScale: this.fontScale,
-        showExpandSidebar: metrics.splitMode && !metrics.showSidebar,
+        showExpandSidebar: false,
         hasBottomDock: metrics.showBottomDock,
         showComposeFab: !metrics.showSidebar,
         selectedTopicId: metrics.splitMode ? this.activeRightTopicId() : 0,
         paneWidthVp: metrics.listPaneWidth,
-        onExpandSidebar: () => {
-          this.sidebarCollapsed = false;
-        },
         onRefreshCategories: () => {
           this.refreshCategories();
         },
@@ -931,12 +904,9 @@ struct Index {
         bridgeState: this.bridgeState,
         categories: this.categories,
         fontScale: this.fontScale,
-        showExpandSidebar: metrics.splitMode && !metrics.showSidebar,
+        showExpandSidebar: false,
         hasBottomDock: metrics.showBottomDock,
         compactPane: metrics.splitMode && metrics.listPaneWidth < 380,
-        onExpandSidebar: () => {
-          this.sidebarCollapsed = false;
-        },
         onOpenTopicRoute: (param: TopicRouteParam) => {
           this.pushTopicRoute(param, false);
         },
@@ -948,11 +918,8 @@ struct Index {
       NotificationsTab({
         bridgeState: this.bridgeState,
         currentUser: this.currentUser,
-        showExpandSidebar: metrics.splitMode && !metrics.showSidebar,
+        showExpandSidebar: false,
         hasBottomDock: metrics.showBottomDock,
-        onExpandSidebar: () => {
-          this.sidebarCollapsed = false;
-        },
         onLoginTap: () => {
           this.openLoginSheet();
         },
@@ -967,11 +934,8 @@ struct Index {
       MeTab({
         bridgeState: this.bridgeState,
         currentUser: this.currentUser,
-        showExpandSidebar: metrics.splitMode && !metrics.showSidebar,
+        showExpandSidebar: false,
         hasBottomDock: metrics.showBottomDock,
-        onExpandSidebar: () => {
-          this.sidebarCollapsed = false;
-        },
         onLoginTap: () => {
           this.openLoginSheet();
         },
@@ -997,11 +961,8 @@ struct Index {
         fontScale: this.fontScale,
         splitMode: metrics.splitMode,
         selectedSection: this.selectedSettingsSection,
-        showExpandSidebar: metrics.splitMode && !metrics.showSidebar,
+        showExpandSidebar: false,
         hasBottomDock: metrics.showBottomDock,
-        onExpandSidebar: () => {
-          this.sidebarCollapsed = false;
-        },
         onSelectSection: (section: SettingsSectionId) => {
           this.openSettingsSection(section);
         }
@@ -1094,7 +1055,7 @@ struct Index {
         Text('点击左侧类别进入板块，或选择任意话题在此直接阅读')
           .fontSize(13)
           .fontColor($r('app.color.text_secondary'))
-        Text('自动记忆阅读楼层 · 长按喜欢可选官网全套回应表情')
+        Text('自动记忆阅读楼层 · 拖动中缝滑块可自由调节栏宽（双击恢复默认）')
           .fontSize(11.5)
           .fontColor($r('app.color.text_tertiary'))
       }
@@ -1123,38 +1084,29 @@ struct Index {
       Navigation(this.navStack) {
         if (this.isSplitMode) {
           Row() {
-            if (this.workspaceMetrics().showSidebar) {
-              this.buildQwitterSideRail(this.workspaceMetrics())
-            }
+            this.buildQwitterSideRail(this.workspaceMetrics())
 
-            Stack({ alignContent: Alignment.Bottom }) {
-              Column() {
-                this.activeTabContent(this.workspaceMetrics())
+            ResizableWorkspaceSplit({
+              preferredListWidth: this.preferredSplitListWidth,
+              fallbackAvailableWidth: Math.max(360, this.effectiveLayoutWidth() - this.workspaceMetrics().sidebarWidth),
+              listContent: () => {
+                this.activeTabContent(this.workspaceMetrics());
+              },
+              readerContent: () => {
+                this.rightReaderPane();
+              },
+              onWidthSettled: (width: number) => {
+                this.preferredSplitListWidth = width;
+                AppPreferences.setSplitListWidth(width);
+              },
+              onResetWidth: () => {
+                this.preferredSplitListWidth = 0;
+                AppPreferences.setSplitListWidth(0);
+                this.showToast('已恢复默认栏宽');
               }
-              .width('100%')
+            })
+              .layoutWeight(1)
               .height('100%')
-
-              if (this.workspaceMetrics().showBottomDock) {
-                FloatingGlassTabDock({
-                  activeIndex: this.currentTabIndex,
-                  bottomInset: this.bottomInset,
-                  hasUnreadDot: this.hasUnreadNotifications(),
-                  maxBarWidth: this.workspaceMetrics().listPaneWidth,
-                  onSelectTab: (tabId: number) => {
-                    this.selectTab(tabId);
-                  }
-                })
-              }
-            }
-            .width(this.workspaceMetrics().listPaneWidth)
-            .height('100%')
-            .border({ width: { right: 0.7 }, color: $r('app.color.border_subtle') })
-
-            Column() {
-              this.rightReaderPane()
-            }
-            .layoutWeight(1)
-            .height('100%')
           }
           .width('100%')
           .height('100%')
