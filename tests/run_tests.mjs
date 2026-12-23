@@ -371,7 +371,7 @@ test('TopicProgressStore persists per-topic reading floors with LRU and resume p
   assert.equal(progressStore.resolveResumeFloor(0, 0), 1);
 });
 
-test('WorkspaceLayoutPolicy computes Qly 1/3-column responsive layouts and draggable list width clamping', () => {
+test('WorkspaceLayoutPolicy computes Qnews/Qly 1/3-column responsive layouts and draggable list width clamping', () => {
   const phone = layoutPolicy.computeWorkspaceMetrics(390);
   assert.equal(phone.splitMode, false);
   assert.equal(phone.showSidebar, false);
@@ -382,22 +382,21 @@ test('WorkspaceLayoutPolicy computes Qly 1/3-column responsive layouts and dragg
   assert.equal(compactFoldable.showSidebar, true);
   assert.equal(compactFoldable.showBottomDock, false);
   assert.equal(compactFoldable.compactRail, true);
-  assert.equal(compactFoldable.sidebarWidth, 62);
+  assert.equal(compactFoldable.sidebarWidth, 80);
   assert.ok(compactFoldable.listPaneWidth >= 204);
   assert.ok(compactFoldable.readerPaneWidth >= 260);
 
-  const foldable = layoutPolicy.computeWorkspaceMetrics(748);
-  assert.equal(foldable.splitMode, true);
-  assert.equal(foldable.showSidebar, true);
-  assert.equal(foldable.compactRail, true);
-  assert.equal(foldable.sidebarWidth, 68);
-  assert.ok(foldable.listPaneWidth >= 236 && foldable.listPaneWidth <= 380);
-  assert.ok(foldable.readerPaneWidth >= 300);
+  const foldableIconOnly = layoutPolicy.computeWorkspaceMetrics(748, 0, false);
+  assert.equal(foldableIconOnly.splitMode, true);
+  assert.equal(foldableIconOnly.compactRail, true);
+  assert.equal(foldableIconOnly.sidebarWidth, 68);
+  assert.ok(foldableIconOnly.listPaneWidth >= 236 && foldableIconOnly.listPaneWidth <= 420);
+  assert.ok(foldableIconOnly.readerPaneWidth >= 300);
 
   const tabletLandscape = layoutPolicy.computeWorkspaceMetrics(1120);
   assert.equal(tabletLandscape.splitMode, true);
-  assert.equal(tabletLandscape.compactRail, false);
-  assert.equal(tabletLandscape.sidebarWidth, 176);
+  assert.equal(tabletLandscape.compactRail, true);
+  assert.equal(tabletLandscape.sidebarWidth, 80);
 
   // Qly draggable width respects custom preferred width and clamps cleanly to responsive bounds
   const customWide = layoutPolicy.computeWorkspaceMetrics(1120, 420);

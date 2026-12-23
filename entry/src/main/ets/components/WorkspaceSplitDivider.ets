@@ -19,22 +19,23 @@ export struct WorkspaceSplitDivider {
     Stack({ alignContent: Alignment.Center }) {
       Column() {}
         .id('uscf-split-divider-line')
-        .width(this.dragging ? 1.5 : 1)
+        .width(this.dragging ? 2 : 1)
         .height('100%')
         .backgroundColor(this.dragging ? this.accentColor : $r('app.color.border_subtle'))
 
       Stack({ alignContent: Alignment.Center }) {
         Column() {}
-          .width(2)
-          .height(24)
-          .borderRadius(1)
-          .backgroundColor($r('app.color.card_bg'))
+          .width(2.5)
+          .height(22)
+          .borderRadius(1.25)
+          .backgroundColor(this.dragging ? '#FFFFFF' : $r('app.color.text_tertiary'))
       }
       .id('uscf-split-divider-handle')
       .width(12)
       .height(44)
       .borderRadius(6)
-      .backgroundColor(this.dragging ? this.accentColor : $r('app.color.border_subtle'))
+      .backgroundColor(this.dragging ? this.accentColor : $r('app.color.elevated_bg'))
+      .border({ width: 0.5, color: this.dragging ? this.accentColor : $r('app.color.border_subtle') })
     }
     .id('uscf-split-divider')
     .width(28)
@@ -42,7 +43,7 @@ export struct WorkspaceSplitDivider {
     .backgroundColor(Color.Transparent)
     .accessibilityText('拖动调整列表栏宽度，双击恢复默认宽度')
     .gesture(
-      GestureGroup(GestureMode.Parallel,
+      GestureGroup(GestureMode.Exclusive,
         PanGesture({ direction: PanDirection.Horizontal, distance: 1 })
           .onActionStart(() => {
             this.dragging = true;

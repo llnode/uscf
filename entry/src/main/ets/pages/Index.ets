@@ -1,6 +1,6 @@
 import { AvatarBadge } from '../components/CommonWidgets';
 import { ComposeTopicOverlay, ImageViewerOverlay } from '../components/Modals';
-import { FloatingGlassTabDock } from '../components/UscfGlassKit';
+import { FloatingGlassTabDock, headerGlassModifier } from '../components/UscfGlassKit';
 import { WebSessionOverlay } from '../components/WebSessionOverlay';
 import { ResizableWorkspaceSplit } from '../components/WorkspaceSplitDivider';
 import { AppLogger } from '../core/AppLogger';
@@ -26,10 +26,13 @@ import { appIconResource } from '../service/AppIconService';
 import {
   AppPreferences,
   DEFAULT_ACCENT_HEX,
+  DEFAULT_GLASS_STYLE_INDEX,
   STORAGE_ACCENT_COLOR,
   STORAGE_ACCENT_FG,
   STORAGE_APP_ICON_MODE,
-  STORAGE_APP_ICON_PAIR
+  STORAGE_APP_ICON_PAIR,
+  STORAGE_GLASS_STYLE,
+  STORAGE_SHOW_TAB_LABELS
 } from '../service/AppPreferences';
 import { EmojiStore } from '../service/EmojiStore';
 import { UscfApiService } from '../service/UscfApiService';
@@ -51,12 +54,29 @@ interface PhoneNavEntry {
   section?: SettingsSectionId;
 }
 
+interface RailTabItem {
+  tabId: number;
+  label: string;
+  symbol: Resource;
+}
+
+const TOP_RAIL_TABS: RailTabItem[] = [
+  { tabId: 0, label: '首页', symbol: $r('sys.symbol.house_fill') },
+  { tabId: 1, label: '搜索', symbol: $r('sys.symbol.magnifyingglass') },
+  { tabId: 2, label: '通知', symbol: $r('sys.symbol.bell_fill') }
+];
+
+const BOTTOM_RAIL_TABS: RailTabItem[] = [
+  { tabId: 3, label: '我的', symbol: $r('sys.symbol.person_fill') },
+  { tabId: 4, label: '设置', symbol: $r('sys.symbol.gearshape_fill') }
+];
+
 // Tab IDs:
 // 0 = 首页 (类别目录默认 + Tiktoq 排序按钮组)
 // 1 = 搜索
-// 2 = 通知 (平板/PC 左侧边栏上方)
-// 3 = 我的 (平板/PC 左侧边栏靠下方)
-// 4 = 设置 (平板/PC 左侧边栏靠下方，Qwitter 风格分栏设置)
+// 2 = 通知 (平板/PC 左侧上方悬浮液态玻璃胶囊)
+// 3 = 我的 (平板/PC 左侧下方悬浮液态玻璃胶囊)
+// 4 = 设置 (平板/PC 左侧下方悬浮液态玻璃胶囊，分栏设置)
 @Entry
 @Component
 struct Index {
@@ -66,6 +86,8 @@ struct Index {
   @StorageProp(APP_STORAGE_WINDOW_WIDTH) @Watch('onLayoutWidthChanged') windowWidth: number = 400;
   @StorageProp(STORAGE_ACCENT_COLOR) accentColor: string = DEFAULT_ACCENT_HEX;
   @StorageProp(STORAGE_ACCENT_FG) accentFg: string = '#FFFFFF';
+  @StorageProp(STORAGE_GLASS_STYLE) glassStyleIndex: number = DEFAULT_GLASS_STYLE_INDEX;
+  @StorageProp(STORAGE_SHOW_TAB_LABELS) showTabLabels: boolean = true;
   @StorageProp(STORAGE_APP_ICON_PAIR) appIconPair: string = DEFAULT_USCF_ICON_PAIR;
   @StorageProp(STORAGE_APP_ICON_MODE) appIconMode: string = DEFAULT_USCF_ICON_MODE;
 
@@ -107,7 +129,11 @@ struct Index {
   aboutToAppear(): void {
     this.fontScale = AppPreferences.getFontScale();
     this.preferredSplitListWidth = AppPreferences.getSplitListWidth();
-    this.isSplitMode = computeWorkspaceMetrics(this.effectiveLayoutWidth(), this.preferredSplitListWidth).splitMode;
+    this.isSplitMode = computeWorkspaceMetrics(
+      this.effectiveLayoutWidth(),
+      this.preferredSplitListWidth,
+      this.showTabLabels
+    ).splitMode;
     const listener: BridgeListener = {
       onStateChanged: (state: BridgeState, message: string) => {
         AppLogger.info(`Index onStateChanged prev=${this.bridgeState} next=${state} msg=${message}`);
@@ -157,7 +183,35 @@ struct Index {
   }
 
   private workspaceMetrics(): WorkspaceMetrics {
-    return computeWorkspaceMetrics(this.effectiveLayoutWidth(), this.preferredSplitListWidth);
+    return computeWorkspaceMetrics(
+      this.effectiveLayoutWidth(),
+      this.preferredSplitListWidth,
+      this.showTabLabels
+    );
+  }
+
+  private floatingRailPillWidth(): number {
+    return this.showTabLabels ? 58 : 46;
+  }
+
+  private floatingRailOuterWidth(): number {
+    return this.floatingRailPillWidth() + 4;
+  }
+
+  private floatingTopRailHeight(): number {
+    // Logo (34) + divider (2.5) + 3 buttons (44/38) + gaps + vertical padding + breathing room
+    return this.showTabLabels ? 198 : 180;
+  }
+
+  private floatingBottomRailHeight(): number {
+    // 2 buttons (44/38) + vertical padding + breathing room
+    return this.showTabLabels ? 114 : 102;
+  }
+
+  private railStripBg(): ResourceColor {
+    return (this.currentTabIndex === 1 || this.currentTabIndex === 3 || this.currentTabIndex === 4)
+      ? $r('app.color.page_bg')
+      : $r('app.color.card_bg');
   }
 
   private syncPhoneMirrorPop(): void {
@@ -172,7 +226,7 @@ struct Index {
 
   private onLayoutWidthChanged(): void {
     const w = this.effectiveLayoutWidth();
-    const nextSplit = computeWorkspaceMetrics(w, this.preferredSplitListWidth).splitMode;
+    const nextSplit = computeWorkspaceMetrics(w, this.preferredSplitListWidth, this.showTabLabels).splitMode;
     if (nextSplit === this.isSplitMode) {
       return;
     }
@@ -595,243 +649,205 @@ struct Index {
     }
   }
 
-  // Qwitter-style wide rail item (Tablet Landscape / PC >= 960vp)
+  // Qnews-aligned Floating Dual Vertical Liquid Glass Button-Group Rail (Tablet / Foldable / PC >= 600vp)
   @Builder
-  private wideRailTabItem(tabId: number, activeSymbol: Resource, idleSymbol: Resource, label: string, showDot: boolean = false) {
-    Row({ space: 12 }) {
-      Stack({ alignContent: Alignment.TopEnd }) {
-        SymbolGlyph(this.currentTabIndex === tabId ? activeSymbol : idleSymbol)
-          .fontSize(20)
-          .fontColor([this.currentTabIndex === tabId ? this.accentColor : $r('app.color.tab_inactive_ink')])
-        if (showDot) {
-          Circle().width(7).height(7).fill($r('app.color.danger'))
-        }
-      }
-      Text(label)
-        .fontSize(15.5)
-        .fontWeight(this.currentTabIndex === tabId ? FontWeight.Bold : FontWeight.Medium)
-        .fontColor(this.currentTabIndex === tabId ? this.accentColor : $r('app.color.tab_inactive_ink'))
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-    }
-    .width('100%')
-    .height(44)
-    .padding({ left: 13, right: 13 })
-    .borderRadius(22)
-    .backgroundColor(this.currentTabIndex === tabId ? $r('app.color.surface_tint') : Color.Transparent)
-    .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      this.selectTab(tabId);
-    })
-  }
-
-  // Qwitter-style compact icon rail button (Foldable / Tablet Portrait 680..959vp)
-  @Builder
-  private compactRailTabItem(tabId: number, activeSymbol: Resource, idleSymbol: Resource, label: string, showDot: boolean = false) {
-    Column({ space: 2 }) {
-      Stack({ alignContent: Alignment.TopEnd }) {
-        Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(this.currentTabIndex === tabId ? activeSymbol : idleSymbol)
-            .fontSize(21)
-            .fontColor([this.currentTabIndex === tabId ? this.accentColor : $r('app.color.tab_inactive_ink')])
-        }
-        .width(42)
-        .height(42)
-        .borderRadius(21)
-        .backgroundColor(this.currentTabIndex === tabId ? $r('app.color.surface_tint') : Color.Transparent)
-
-        if (showDot) {
-          Circle()
-            .width(8)
-            .height(8)
-            .fill($r('app.color.danger'))
-            .margin({ top: 6, right: 6 })
-        }
-      }
-      Text(label)
-        .fontSize(9.5)
-        .fontWeight(this.currentTabIndex === tabId ? FontWeight.Bold : FontWeight.Medium)
-        .fontColor(this.currentTabIndex === tabId ? this.accentColor : $r('app.color.tab_inactive_ink'))
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-    .onClick(() => {
-      this.selectTab(tabId);
-    })
-  }
-
-  // Qwitter-modeled Left Sidebar (always visible in split mode; no collapse button):
-  // Top: App Brand Icon -> Upper nav (首页 / 搜索 / 通知) + Prominent Compose Button
-  // Blank spacer
-  // Bottom-pinned: 设置 (gearshape) + 我的 (user Avatar / profile)
-  @Builder
-  private buildQwitterSideRail(metrics: WorkspaceMetrics) {
-    Column() {
-      // Top Brand Header (tapping returns to Home Categories)
-      if (metrics.compactRail) {
-        Column() {
-          Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
-            .width(30)
-            .height(30)
-            .borderRadius(8)
-            .onClick(() => {
-              this.selectTab(0);
-              this.splitCategoryRoute = undefined;
-            })
-        }
-        .width('100%')
-        .height(46)
-        .margin({ top: this.topInset + 4 })
-        .justifyContent(FlexAlign.Center)
-        .alignItems(HorizontalAlign.Center)
-      } else {
-        Row({ space: 10 }) {
-          Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
-            .width(28)
-            .height(28)
-            .borderRadius(7)
-          Text('美卡论坛')
-            .fontSize(17)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.text_primary'))
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .height(46)
-        .margin({ top: this.topInset + 4 })
-        .padding({ left: 10, right: 10 })
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.selectTab(0);
-          this.splitCategoryRoute = undefined;
-        })
-      }
-
-      // Upper Primary Navigation + Prominent Qwitter Accent Compose Button
-      Column({ space: metrics.compactRail ? 6 : 4 }) {
-        if (metrics.compactRail) {
-          this.compactRailTabItem(0, $r('sys.symbol.house_fill'), $r('sys.symbol.house'), '首页')
-          this.compactRailTabItem(1, $r('sys.symbol.magnifyingglass'), $r('sys.symbol.magnifyingglass'), '搜索')
-          this.compactRailTabItem(2, $r('sys.symbol.bell_fill'), $r('sys.symbol.bell'), '通知', this.hasUnreadNotifications())
-
-          // Qwitter-style circular Accent Compose Button
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(20)
-              .fontWeight(FontWeight.Bold)
-              .fontColor([this.accentFg])
-          }
-          .width(42)
-          .height(42)
-          .margin({ top: 10 })
-          .backgroundColor(this.accentColor)
-          .onClick(() => {
-            this.openComposeAction();
-          })
-        } else {
-          this.wideRailTabItem(0, $r('sys.symbol.house_fill'), $r('sys.symbol.house'), '首页')
-          this.wideRailTabItem(1, $r('sys.symbol.magnifyingglass'), $r('sys.symbol.magnifyingglass'), '搜索')
-          this.wideRailTabItem(2, $r('sys.symbol.bell_fill'), $r('sys.symbol.bell'), '通知', this.hasUnreadNotifications())
-
-          // Qwitter-style full-width Capsule Compose Button
-          Button('发帖', { type: ButtonType.Capsule })
-            .width('100%')
-            .height(42)
-            .margin({ top: 12 })
-            .fontSize(15)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.accentFg)
-            .backgroundColor(this.accentColor)
-            .onClick(() => {
-              this.openComposeAction();
-            })
-        }
-      }
-      .width('100%')
-      .padding({ top: 8 })
-      .alignItems(metrics.compactRail ? HorizontalAlign.Center : HorizontalAlign.Start)
-
-      Blank()
-
-      // Bottom-Pinned Group (设置 + 我的 靠下方排列，参考 Qwitter 左侧边栏底部账户区)
-      Column({ space: metrics.compactRail ? 8 : 6 }) {
-        if (metrics.compactRail) {
-          this.compactRailTabItem(4, $r('sys.symbol.gearshape_fill'), $r('sys.symbol.gearshape'), '设置')
-
-          // Bottom-pinned 我的 (User Avatar with active accent ring, Qwitter style)
-          Column({ space: 2 }) {
+  private buildRailButtonItem(item: RailTabItem) {
+    Button({ type: ButtonType.Normal, stateEffect: true }) {
+      Column({ space: this.showTabLabels ? 1 : 0 }) {
+        Stack({ alignContent: Alignment.TopEnd }) {
+          if (item.tabId === 3 && this.currentUser && this.currentUser.avatarUrl.length > 0) {
             Stack({ alignContent: Alignment.Center }) {
               AvatarBadge({
-                imageUrl: this.currentUser ? this.currentUser.avatarUrl : '',
-                username: this.currentUser ? this.currentUser.username : '我',
-                avatarSize: 36
+                imageUrl: this.currentUser.avatarUrl,
+                username: this.currentUser.username,
+                avatarSize: this.showTabLabels ? 20 : 22
               })
             }
-            .width(42)
-            .height(42)
-            .borderRadius(21)
+            .width(this.showTabLabels ? 22 : 24)
+            .height(this.showTabLabels ? 22 : 24)
+            .borderRadius(12)
             .border(this.currentTabIndex === 3
-              ? { width: 2, color: this.accentColor }
+              ? { width: 1.5, color: this.accentColor }
               : { width: 0, color: Color.Transparent })
-            Text('我的')
-              .fontSize(9.5)
-              .fontWeight(this.currentTabIndex === 3 ? FontWeight.Bold : FontWeight.Medium)
-              .fontColor(this.currentTabIndex === 3 ? this.accentColor : $r('app.color.tab_inactive_ink'))
+          } else {
+            SymbolGlyph(item.symbol)
+              .fontSize(this.showTabLabels ? 19 : 20)
+              .fontColor([
+                this.currentTabIndex === item.tabId
+                  ? this.accentColor
+                  : $r('app.color.tab_inactive_ink')
+              ])
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Center)
-          .onClick(() => {
-            this.selectTab(3);
-          })
-        } else {
-          this.wideRailTabItem(4, $r('sys.symbol.gearshape_fill'), $r('sys.symbol.gearshape'), '设置')
 
-          // Bottom-pinned Qwitter-style User Account Card (我的)
-          Row({ space: 10 }) {
-            AvatarBadge({
-              imageUrl: this.currentUser ? this.currentUser.avatarUrl : '',
-              username: this.currentUser ? this.currentUser.username : '我',
-              avatarSize: 36
-            })
-            Column({ space: 1 }) {
-              Text(this.currentUser ? (this.currentUser.name || this.currentUser.username) : '我的账号')
-                .fontSize(13.5)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(this.currentTabIndex === 3 ? this.accentColor : $r('app.color.text_primary'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(this.currentUser ? `@${this.currentUser.username}` : '点击登录')
-                .fontSize(11.5)
-                .fontColor($r('app.color.text_tertiary'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-
-            SymbolGlyph($r('sys.symbol.dot_grid_1x2'))
-              .fontSize(14)
-              .fontColor([$r('app.color.text_tertiary')])
+          if (item.tabId === 2 && this.hasUnreadNotifications()) {
+            Circle()
+              .width(7)
+              .height(7)
+              .fill($r('app.color.danger'))
+              .margin({ top: -1, right: -2 })
           }
-          .width('100%')
-          .padding({ left: 8, right: 10, top: 7, bottom: 7 })
-          .borderRadius(24)
-          .backgroundColor(this.currentTabIndex === 3 ? $r('app.color.surface_tint') : Color.Transparent)
-          .alignItems(VerticalAlign.Center)
-          .onClick(() => {
-            this.selectTab(3);
-          })
+        }
+
+        if (this.showTabLabels) {
+          Text(item.label)
+            .fontSize(10)
+            .lineHeight(12)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .padding({ left: 2, right: 2 })
+            .fontWeight(this.currentTabIndex === item.tabId ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(
+              this.currentTabIndex === item.tabId
+                ? this.accentColor
+                : $r('app.color.tab_inactive_ink')
+            )
         }
       }
       .width('100%')
-      .padding({ top: 8, bottom: Math.max(12, this.bottomInset + 8) })
-      .alignItems(metrics.compactRail ? HorizontalAlign.Center : HorizontalAlign.Start)
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
     }
-    .width(metrics.sidebarWidth)
+    .width(this.showTabLabels ? 52 : 40)
+    .height(this.showTabLabels ? 44 : 38)
+    .borderRadius(this.showTabLabels ? 16 : 19)
+    .accessibilityText(item.label)
+    .backgroundColor(Color.Transparent)
+    .onClick(() => {
+      this.selectTab(item.tabId);
+    })
+  }
+
+  // Qnews Top Liquid Glass Button Group: App Logo + Hairline Divider + 首页 / 搜索 / 通知
+  @Builder
+  private buildTopRailTitle() {
+    Column() {
+      Column({ space: 2 }) {
+        Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
+          .width(28)
+          .height(28)
+          .borderRadius(8)
+          .margin({ top: 2, bottom: 4 })
+          .onClick(() => {
+            this.selectTab(0);
+            this.splitCategoryRoute = undefined;
+          })
+
+        Row()
+          .width(22)
+          .height(0.5)
+          .backgroundColor($r('app.color.glass_border'))
+          .margin({ bottom: 2 })
+
+        ForEach(TOP_RAIL_TABS, (item: RailTabItem) => {
+          this.buildRailButtonItem(item)
+        }, (item: RailTabItem) => `top_rail_${item.tabId}_${this.currentTabIndex === item.tabId ? 1 : 0}_${this.showTabLabels ? 1 : 0}_${this.accentColor}_${this.deviceIsDark ? 1 : 0}_${this.hasUnreadNotifications() ? 1 : 0}`)
+      }
+      .width(this.floatingRailPillWidth())
+      .padding({ top: 6, bottom: 6, left: 2, right: 2 })
+      .borderRadius(this.showTabLabels ? 24 : 23)
+      .alignItems(HorizontalAlign.Center)
+      .backgroundColor(Color.Transparent)
+      .attributeModifier(headerGlassModifier(this.glassStyleIndex))
+    }
+    .width('100%')
     .height('100%')
-    .padding({ left: metrics.compactRail ? 6 : 10, right: metrics.compactRail ? 6 : 10 })
-    .backgroundColor($r('app.color.card_bg'))
-    .border({ width: { right: 0.7 }, color: $r('app.color.border_subtle') })
+    .justifyContent(FlexAlign.Start)
+    .alignItems(HorizontalAlign.Center)
+    .backgroundColor(Color.Transparent)
+  }
+
+  // Qnews Bottom Liquid Glass Button Group: 我的 + 设置
+  @Builder
+  private buildBottomRailTitle() {
+    Column() {
+      Column({ space: 2 }) {
+        ForEach(BOTTOM_RAIL_TABS, (item: RailTabItem) => {
+          this.buildRailButtonItem(item)
+        }, (item: RailTabItem) => `bot_rail_${item.tabId}_${this.currentTabIndex === item.tabId ? 1 : 0}_${this.showTabLabels ? 1 : 0}_${this.accentColor}_${this.deviceIsDark ? 1 : 0}_${this.currentUser ? this.currentUser.avatarUrl : ''}`)
+      }
+      .width(this.floatingRailPillWidth())
+      .padding({ top: 6, bottom: 6, left: 2, right: 2 })
+      .borderRadius(this.showTabLabels ? 24 : 23)
+      .alignItems(HorizontalAlign.Center)
+      .backgroundColor(Color.Transparent)
+      .attributeModifier(headerGlassModifier(this.glassStyleIndex))
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.End)
+    .alignItems(HorizontalAlign.Center)
+    .backgroundColor(Color.Transparent)
+  }
+
+  @Builder
+  private buildFloatingButtonGroupRails() {
+    Column() {
+      Navigation()
+        .mode(NavigationMode.Stack)
+        .titleMode(NavigationTitleMode.Mini)
+        .hideBackButton(true)
+        .hideToolBar(true)
+        .title(
+          {
+            builder: this.buildTopRailTitle,
+            height: this.floatingTopRailHeight()
+          },
+          { backgroundColor: Color.Transparent }
+        )
+        .width(this.floatingRailOuterWidth())
+        .height(this.floatingTopRailHeight())
+        .backgroundColor(Color.Transparent)
+        .clip(false)
+
+      // Floating Circular Accent Compose Button neatly anchored beneath top Liquid Glass capsule
+      Button({ type: ButtonType.Circle }) {
+        SymbolGlyph($r('sys.symbol.plus'))
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor([this.accentFg])
+      }
+      .width(42)
+      .height(42)
+      .margin({ top: 8 })
+      .backgroundColor(this.accentColor)
+      .accessibilityText('发帖')
+      .onClick(() => {
+        this.openComposeAction();
+      })
+
+      Blank()
+        .hitTestBehavior(HitTestMode.None)
+
+      Navigation()
+        .mode(NavigationMode.Stack)
+        .titleMode(NavigationTitleMode.Mini)
+        .hideBackButton(true)
+        .hideToolBar(true)
+        .title(
+          {
+            builder: this.buildBottomRailTitle,
+            height: this.floatingBottomRailHeight()
+          },
+          { backgroundColor: Color.Transparent }
+        )
+        .width(this.floatingRailOuterWidth())
+        .height(this.floatingBottomRailHeight())
+        .backgroundColor(Color.Transparent)
+        .clip(false)
+    }
+    .width(this.floatingRailOuterWidth())
+    .height('100%')
+    .padding({
+      top: Math.max(16, this.topInset + 8),
+      bottom: Math.max(16, this.bottomInset + 10)
+    })
+    .margin({ left: 10 })
+    .alignItems(HorizontalAlign.Center)
+    .hitTestBehavior(HitTestMode.Transparent)
+    .zIndex(2)
   }
 
   @Builder
@@ -1083,30 +1099,40 @@ struct Index {
 
       Navigation(this.navStack) {
         if (this.isSplitMode) {
-          Row() {
-            this.buildQwitterSideRail(this.workspaceMetrics())
+          Stack({ alignContent: Alignment.TopStart }) {
+            Row() {
+              // Qnews-aligned left rail lane (seamless surface reserving exact width for floating dual Liquid Glass capsules)
+              Column()
+                .width(this.workspaceMetrics().sidebarWidth)
+                .height('100%')
+                .backgroundColor(this.railStripBg())
 
-            ResizableWorkspaceSplit({
-              preferredListWidth: this.preferredSplitListWidth,
-              fallbackAvailableWidth: Math.max(360, this.effectiveLayoutWidth() - this.workspaceMetrics().sidebarWidth),
-              listContent: () => {
-                this.activeTabContent(this.workspaceMetrics());
-              },
-              readerContent: () => {
-                this.rightReaderPane();
-              },
-              onWidthSettled: (width: number) => {
-                this.preferredSplitListWidth = width;
-                AppPreferences.setSplitListWidth(width);
-              },
-              onResetWidth: () => {
-                this.preferredSplitListWidth = 0;
-                AppPreferences.setSplitListWidth(0);
-                this.showToast('已恢复默认栏宽');
-              }
-            })
-              .layoutWeight(1)
-              .height('100%')
+              ResizableWorkspaceSplit({
+                preferredListWidth: this.preferredSplitListWidth,
+                fallbackAvailableWidth: Math.max(360, this.effectiveLayoutWidth() - this.workspaceMetrics().sidebarWidth),
+                listContent: () => {
+                  this.activeTabContent(this.workspaceMetrics());
+                },
+                readerContent: () => {
+                  this.rightReaderPane();
+                },
+                onWidthSettled: (width: number) => {
+                  this.preferredSplitListWidth = width;
+                  AppPreferences.setSplitListWidth(width);
+                },
+                onResetWidth: () => {
+                  this.preferredSplitListWidth = 0;
+                  AppPreferences.setSplitListWidth(0);
+                  this.showToast('已恢复默认栏宽');
+                }
+              })
+                .layoutWeight(1)
+                .height('100%')
+            }
+            .width('100%')
+            .height('100%')
+
+            this.buildFloatingButtonGroupRails()
           }
           .width('100%')
           .height('100%')
