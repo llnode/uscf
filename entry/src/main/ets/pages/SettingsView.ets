@@ -492,8 +492,8 @@ export struct SettingsRootView {
                   this.settingNavRow(
                     $r('sys.symbol.info_circle'),
                     '关于美卡论坛',
-                    '纯本地鸿蒙原生客户端 · v0.5.5',
-                    'v0.5.5',
+                    '纯本地鸿蒙原生客户端 · v0.5.6',
+                    'v0.5.6',
                     'about'
                   )
                 }
@@ -883,7 +883,7 @@ export struct SettingsDetailView {
             .onClick(() => {
               AppPreferences.setAccentColor(choice.hex);
             })
-          }, (choice: AccentChoice) => `set_accent_${choice.hex}`)
+          }, (choice: AccentChoice) => `set_accent_${choice.hex}_${this.accentColor.toLowerCase() === choice.hex.toLowerCase() ? 1 : 0}`)
         }
         .width('100%')
       }
@@ -903,11 +903,10 @@ export struct SettingsDetailView {
         .alignItems(HorizontalAlign.Start)
 
         Row({ space: 6 }) {
-          ForEach(GLASS_STYLE_LABELS, (lbl: string, idx: number) => {
-            this.segmentBtn(lbl, this.glassStyleIndex === idx, () => {
-              AppPreferences.setGlassStyleIndex(idx);
-            })
-          }, (lbl: string, idx: number) => `set_glass_${idx}_${lbl}`)
+          this.segmentBtn('超薄', this.glassStyleIndex === 0, () => { AppPreferences.setGlassStyleIndex(0); })
+          this.segmentBtn('轻薄', this.glassStyleIndex === 1, () => { AppPreferences.setGlassStyleIndex(1); })
+          this.segmentBtn('标准', this.glassStyleIndex === 2, () => { AppPreferences.setGlassStyleIndex(2); })
+          this.segmentBtn('厚重', this.glassStyleIndex === 3, () => { AppPreferences.setGlassStyleIndex(3); })
         }
         .width('100%')
         .padding(4)
@@ -1264,11 +1263,10 @@ export struct SettingsDetailView {
         .alignItems(HorizontalAlign.Start)
 
         Row({ space: 6 }) {
-          ForEach(TAB_HEIGHT_PRESETS, (h: number) => {
-            this.segmentBtn(`${h}`, this.tabHeight === h, () => {
-              AppPreferences.setTabBarHeight(h);
-            })
-          }, (h: number) => `set_th_${h}`)
+          this.segmentBtn('44', this.tabHeight === 44, () => { AppPreferences.setTabBarHeight(44); })
+          this.segmentBtn('48', this.tabHeight === 48, () => { AppPreferences.setTabBarHeight(48); })
+          this.segmentBtn('56', this.tabHeight === 56, () => { AppPreferences.setTabBarHeight(56); })
+          this.segmentBtn('64', this.tabHeight === 64, () => { AppPreferences.setTabBarHeight(64); })
         }
         .width('100%')
         .padding(4)
@@ -1469,7 +1467,7 @@ export struct SettingsDetailView {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.text_primary'))
-        Text('版本 0.5.5 · 包名 com.cex.uscf')
+        Text('版本 0.5.6 · 包名 com.cex.uscf')
           .fontSize(12.5)
           .fontColor($r('app.color.text_tertiary'))
         Text('100% 纯本地原生 ArkUI + 同源安全会话架构，不接入任何第三方云中转或统计 SDK。')

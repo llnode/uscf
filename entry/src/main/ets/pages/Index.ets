@@ -60,10 +60,13 @@ interface RailTabItem {
   symbol: Resource;
 }
 
+const COMPOSE_RAIL_TAB_ID: number = -1;
+
 const TOP_RAIL_TABS: RailTabItem[] = [
   { tabId: 0, label: '首页', symbol: $r('sys.symbol.house_fill') },
   { tabId: 1, label: '搜索', symbol: $r('sys.symbol.magnifyingglass') },
-  { tabId: 2, label: '通知', symbol: $r('sys.symbol.bell_fill') }
+  { tabId: 2, label: '通知', symbol: $r('sys.symbol.bell_fill') },
+  { tabId: COMPOSE_RAIL_TAB_ID, label: '发帖', symbol: $r('sys.symbol.plus') }
 ];
 
 const BOTTOM_RAIL_TABS: RailTabItem[] = [
@@ -199,8 +202,8 @@ struct Index {
   }
 
   private floatingTopRailHeight(): number {
-    // Logo (34) + divider (2.5) + 3 buttons (44/38) + gaps + vertical padding + breathing room
-    return this.showTabLabels ? 198 : 180;
+    // Logo (34) + divider (2.5) + 4 buttons (44/38) + gaps + vertical padding + breathing room
+    return this.showTabLabels ? 244 : 220;
   }
 
   private floatingBottomRailHeight(): number {
@@ -649,6 +652,13 @@ struct Index {
     }
   }
 
+  private isRailItemActive(tabId: number): boolean {
+    if (tabId === COMPOSE_RAIL_TAB_ID) {
+      return this.showComposeModal;
+    }
+    return this.currentTabIndex === tabId;
+  }
+
   // Qnews-aligned Floating Dual Vertical Liquid Glass Button-Group Rail (Tablet / Foldable / PC >= 600vp)
   @Builder
   private buildRailButtonItem(item: RailTabItem) {
@@ -673,7 +683,7 @@ struct Index {
             SymbolGlyph(item.symbol)
               .fontSize(this.showTabLabels ? 19 : 20)
               .fontColor([
-                this.currentTabIndex === item.tabId
+                this.isRailItemActive(item.tabId)
                   ? this.accentColor
                   : $r('app.color.tab_inactive_ink')
               ])
@@ -697,9 +707,9 @@ struct Index {
             .width('100%')
             .textAlign(TextAlign.Center)
             .padding({ left: 2, right: 2 })
-            .fontWeight(this.currentTabIndex === item.tabId ? FontWeight.Bold : FontWeight.Medium)
+            .fontWeight(this.isRailItemActive(item.tabId) ? FontWeight.Bold : FontWeight.Medium)
             .fontColor(
-              this.currentTabIndex === item.tabId
+              this.isRailItemActive(item.tabId)
                 ? this.accentColor
                 : $r('app.color.tab_inactive_ink')
             )
@@ -716,11 +726,15 @@ struct Index {
     .accessibilityText(item.label)
     .backgroundColor(Color.Transparent)
     .onClick(() => {
-      this.selectTab(item.tabId);
+      if (item.tabId === COMPOSE_RAIL_TAB_ID) {
+        this.openComposeAction();
+      } else {
+        this.selectTab(item.tabId);
+      }
     })
   }
 
-  // Qnews Top Liquid Glass Button Group: App Logo + Hairline Divider + 首页 / 搜索 / 通知
+  // Qnews Top Liquid Glass Button Group: App Logo + Hairline Divider + 首页 / 搜索 / 通知 / 发帖
   @Builder
   private buildTopRailTitle() {
     Column() {
@@ -743,7 +757,7 @@ struct Index {
 
         ForEach(TOP_RAIL_TABS, (item: RailTabItem) => {
           this.buildRailButtonItem(item)
-        }, (item: RailTabItem) => `top_rail_${item.tabId}_${this.currentTabIndex === item.tabId ? 1 : 0}_${this.showTabLabels ? 1 : 0}_${this.accentColor}_${this.deviceIsDark ? 1 : 0}_${this.hasUnreadNotifications() ? 1 : 0}`)
+        }, (item: RailTabItem) => `top_rail_${item.tabId}_${this.isRailItemActive(item.tabId) ? 1 : 0}_${this.showTabLabels ? 1 : 0}_${this.accentColor}_${this.deviceIsDark ? 1 : 0}_${this.hasUnreadNotifications() ? 1 : 0}`)
       }
       .width(this.floatingRailPillWidth())
       .padding({ top: 6, bottom: 6, left: 2, right: 2 })
@@ -801,22 +815,6 @@ struct Index {
         .height(this.floatingTopRailHeight())
         .backgroundColor(Color.Transparent)
         .clip(false)
-
-      // Floating Circular Accent Compose Button neatly anchored beneath top Liquid Glass capsule
-      Button({ type: ButtonType.Circle }) {
-        SymbolGlyph($r('sys.symbol.plus'))
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor([this.accentFg])
-      }
-      .width(42)
-      .height(42)
-      .margin({ top: 8 })
-      .backgroundColor(this.accentColor)
-      .accessibilityText('发帖')
-      .onClick(() => {
-        this.openComposeAction();
-      })
 
       Blank()
         .hitTestBehavior(HitTestMode.None)

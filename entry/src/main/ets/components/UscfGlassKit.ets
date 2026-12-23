@@ -489,7 +489,7 @@ export struct FloatingGlassTabDock {
             TabContent() {}
               .hitTestBehavior(HitTestMode.None)
               .tabBar(this.tabItemView(item))
-          }, (item: FloatingTabItemSpec) => `ftab_${item.tabId}_${this.showLabels}_${this.tabHeight}`)
+          }, (item: FloatingTabItemSpec) => `ftab_${item.tabId}_${this.showLabels}_${this.tabHeight}_${this.activeIndex}_${this.accentColor}`)
         }
         .width(this.outerWidth())
         .height(this.tabHeight + this.bottomGap() + 4)
@@ -530,7 +530,7 @@ export struct FloatingGlassTabDock {
             .onClick(() => {
               this.onSelectTab(item.tabId);
             })
-          }, (item: FloatingTabItemSpec) => `ftab_fb_${item.tabId}`)
+          }, (item: FloatingTabItemSpec) => `ftab_fb_${item.tabId}_${this.showLabels}_${this.tabHeight}_${this.activeIndex}_${this.accentColor}`)
         }
         .width(this.pillWidth())
         .height(this.tabHeight)
