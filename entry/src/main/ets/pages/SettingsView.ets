@@ -22,8 +22,6 @@ import {
   DEFAULT_ACCENT_HEX,
   DEFAULT_GLASS_STYLE_INDEX,
   DEFAULT_TAB_BAR_HEIGHT,
-  DefaultHomeModeType,
-  FeedDensityType,
   STORAGE_ACCENT_COLOR,
   STORAGE_ACCENT_FG,
   STORAGE_APP_ICON_MODE,
@@ -36,15 +34,10 @@ import {
   STORAGE_SHOW_TAB_LABELS,
   STORAGE_TAB_HEIGHT,
   STORAGE_THEME_MODE,
-  STORAGE_UPLOAD_QUALITY,
-  TAB_HEIGHT_PRESETS,
-  ThemeModeType,
-  UploadQualityType
+  STORAGE_UPLOAD_QUALITY
 } from '../service/AppPreferences';
 import { EmojiStore } from '../service/EmojiStore';
 import { UscfApiService } from '../service/UscfApiService';
-
-const GLASS_STYLE_LABELS: string[] = ['超薄', '轻薄', '标准', '厚重'];
 
 // Qwitter-style grouped Settings Root List (Column 2 on Tablet/PC, main Settings tab on Phone).
 // 100% pure local — ZERO qCloud / QID / cloud telemetry.
@@ -142,20 +135,9 @@ export struct SettingsRootView {
   }
 
   @Builder
-  private sectionLabel(text: string) {
-    Text(text)
-      .fontSize(12)
-      .fontWeight(FontWeight.Bold)
-      .fontColor($r('app.color.text_tertiary'))
-      .padding({ left: 10, bottom: 2 })
-      .width('100%')
-  }
-
-  @Builder
   private settingNavRow(
     symbol: Resource,
     title: string,
-    subtitle: string,
     summary: string,
     sectionId: SettingsSectionId
   ) {
@@ -176,43 +158,30 @@ export struct SettingsRootView {
       .width(34)
       .height(34)
 
-      Column({ space: 2 }) {
-        Row({ space: 6 }) {
-          Text(title)
-            .fontSize(14.5)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.text_primary'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-          if (summary.length > 0) {
-            Text(summary)
-              .fontSize(11.5)
-              .fontColor($r('app.color.text_tertiary'))
-              .maxLines(1)
-              .flexShrink(0)
-          }
-          SymbolGlyph($r('sys.symbol.chevron_right'))
-            .fontSize(13)
-            .fontColor([$r('app.color.text_tertiary')])
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
+      Text(title)
+        .fontSize(14.5)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.text_primary'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
 
-        if (subtitle.length > 0) {
-          Text(subtitle)
-            .fontSize(11.5)
-            .fontColor($r('app.color.text_tertiary'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
-        }
+      if (summary.length > 0) {
+        Text(summary)
+          .fontSize(12)
+          .fontColor($r('app.color.text_tertiary'))
+          .maxLines(1)
+          .flexShrink(0)
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+
+      SymbolGlyph($r('sys.symbol.chevron_right'))
+        .fontSize(13)
+        .fontColor([$r('app.color.text_tertiary')])
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 11, bottom: 11 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+    .alignItems(VerticalAlign.Center)
     .backgroundColor(this.splitMode && this.selectedSection === sectionId
       ? $r('app.color.surface_tint')
       : $r('app.color.group_bg'))
@@ -299,212 +268,206 @@ export struct SettingsRootView {
 
           // Group 1: Account & Session
           if (this.matchesFilter('账号 登录 会话 cloudflare cookie 退出 account')) {
-            Column({ space: 6 }) {
-              this.sectionLabel('账号与会话')
-              Column() {
-                Row({ space: 10 }) {
-                  AvatarBadge({
-                    imageUrl: this.currentUser ? this.currentUser.avatarUrl : '',
-                    username: this.currentUser ? this.currentUser.username : '?',
-                    avatarSize: 40
-                  })
+            Column() {
+              Row({ space: 10 }) {
+                AvatarBadge({
+                  imageUrl: this.currentUser ? this.currentUser.avatarUrl : '',
+                  username: this.currentUser ? this.currentUser.username : '?',
+                  avatarSize: 40
+                })
+                if (this.currentUser) {
                   Column({ space: 2 }) {
-                    Text(this.currentUser ? (this.currentUser.name || this.currentUser.username) : '未登录美卡论坛')
+                    Text(this.currentUser.name || `@${this.currentUser.username}`)
                       .fontSize(14.5)
                       .fontWeight(FontWeight.Bold)
                       .fontColor($r('app.color.text_primary'))
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    Text(this.currentUser ? `@${this.currentUser.username} · 本地会话已同步` : '点击登录或检查 Cloudflare 验证')
-                      .fontSize(11.5)
-                      .fontColor($r('app.color.text_tertiary'))
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    if (this.currentUser.name.length > 0 && this.currentUser.name !== this.currentUser.username) {
+                      Text(`@${this.currentUser.username}`)
+                        .fontSize(11.5)
+                        .fontColor($r('app.color.text_tertiary'))
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
                   }
                   .layoutWeight(1)
                   .alignItems(HorizontalAlign.Start)
+                } else {
+                  Text('美卡论坛账号')
+                    .fontSize(14.5)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('app.color.text_primary'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                  Text('未登录')
+                    .fontSize(12)
+                    .fontColor($r('app.color.text_tertiary'))
+                    .maxLines(1)
+                    .flexShrink(0)
+                }
+                SymbolGlyph($r('sys.symbol.chevron_right'))
+                  .fontSize(13)
+                  .fontColor([$r('app.color.text_tertiary')])
+              }
+              .width('100%')
+              .padding({ left: 12, right: 12, top: 12, bottom: 12 })
+              .alignItems(VerticalAlign.Center)
+              .backgroundColor(this.splitMode && this.selectedSection === 'account'
+                ? $r('app.color.surface_tint')
+                : $r('app.color.group_bg'))
+              .onClick(() => {
+                this.onSelectSection('account');
+              })
+            }
+            .width('100%')
+            .borderRadius(18)
+            .clip(true)
+            .backgroundColor($r('app.color.group_bg'))
+            .border({ width: 0.5, color: $r('app.color.border_subtle') })
+          }
+
+          // Group 2: Personalization (Qwitter-style)
+          if (this.matchesFilter('个性化 外观 主题 深色 浅色 强调色 液态玻璃 图标 icon 桌面 包豪斯 b1 b2 b3 b4 字体 字号 密度 紧凑 导航 底栏 首页')) {
+            Column() {
+              if (this.matchesFilter('外观 主题 深色 浅色 强调色 液态玻璃')) {
+                this.settingNavRow(
+                  $r('sys.symbol.paintpalette'),
+                  '外观与液态玻璃',
+                  this.themeSummary(),
+                  'appearance'
+                )
+              }
+              if (this.matchesFilter('图标 icon 桌面 浅色 深色 包豪斯 b1 b2 b3 b4')) {
+                if (this.matchesFilter('外观 主题 深色 浅色 强调色 液态玻璃')) {
+                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
+                }
+                Row({ space: 10 }) {
+                  Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
+                    .width(34)
+                    .height(34)
+                    .borderRadius(9)
+                    .objectFit(ImageFit.Cover)
+                    .border({ width: 0.5, color: $r('app.color.border_subtle') })
+
+                  Text('应用图标')
+                    .fontSize(14.5)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.text_primary'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+
+                  Text(this.iconSummary())
+                    .fontSize(12)
+                    .fontColor($r('app.color.text_tertiary'))
+                    .maxLines(1)
+                    .flexShrink(0)
+
                   SymbolGlyph($r('sys.symbol.chevron_right'))
                     .fontSize(13)
                     .fontColor([$r('app.color.text_tertiary')])
                 }
                 .width('100%')
-                .padding({ left: 12, right: 12, top: 12, bottom: 12 })
-                .backgroundColor(this.splitMode && this.selectedSection === 'account'
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+                .alignItems(VerticalAlign.Center)
+                .backgroundColor(this.splitMode && this.selectedSection === 'icons'
                   ? $r('app.color.surface_tint')
                   : $r('app.color.group_bg'))
                 .onClick(() => {
-                  this.onSelectSection('account');
+                  this.onSelectSection('icons');
                 })
               }
-              .width('100%')
-              .borderRadius(18)
-              .clip(true)
-              .backgroundColor($r('app.color.group_bg'))
-              .border({ width: 0.5, color: $r('app.color.border_subtle') })
-            }
-            .width('100%')
-          }
-
-          // Group 2: Personalization (Qwitter-style)
-          if (this.matchesFilter('个性化 外观 主题 深色 浅色 强调色 液态玻璃 图标 icon 桌面 包豪斯 b1 b2 b3 b4 字体 字号 密度 紧凑 导航 底栏 首页')) {
-            Column({ space: 6 }) {
-              this.sectionLabel('个性化')
-              Column() {
-                if (this.matchesFilter('外观 主题 深色 浅色 强调色 液态玻璃')) {
-                  this.settingNavRow(
-                    $r('sys.symbol.paintpalette'),
-                    '外观与液态玻璃',
-                    '深浅模式、主题强调色与玻璃质感',
-                    this.themeSummary(),
-                    'appearance'
-                  )
-                }
-                if (this.matchesFilter('图标 icon 桌面 浅色 深色 包豪斯 b1 b2 b3 b4')) {
+              if (this.matchesFilter('字体 字号 列表 密度 紧凑 排版')) {
+                if (this.matchesFilter('外观 主题 深色 浅色 强调色 液态玻璃 图标 icon 桌面 浅色 深色 包豪斯 b1 b2 b3 b4')) {
                   Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
-                  Row({ space: 10 }) {
-                    Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
-                      .width(34)
-                      .height(34)
-                      .borderRadius(9)
-                      .objectFit(ImageFit.Cover)
-                      .border({ width: 0.5, color: $r('app.color.border_subtle') })
-
-                    Column({ space: 2 }) {
-                      Row({ space: 6 }) {
-                        Text('应用图标')
-                          .fontSize(14.5)
-                          .fontWeight(FontWeight.Medium)
-                          .fontColor($r('app.color.text_primary'))
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .layoutWeight(1)
-                        Text(this.iconSummary())
-                          .fontSize(11.5)
-                          .fontColor($r('app.color.text_tertiary'))
-                          .maxLines(1)
-                          .flexShrink(0)
-                        SymbolGlyph($r('sys.symbol.chevron_right'))
-                          .fontSize(13)
-                          .fontColor([$r('app.color.text_tertiary')])
-                      }
-                      .width('100%')
-                      .alignItems(VerticalAlign.Center)
-
-                      Text('4 组浅/深色图标对，随设备深浅模式自动切换')
-                        .fontSize(11.5)
-                        .fontColor($r('app.color.text_tertiary'))
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .width('100%')
-                    }
-                    .layoutWeight(1)
-                    .alignItems(HorizontalAlign.Start)
-                  }
-                  .width('100%')
-                  .padding({ left: 12, right: 12, top: 11, bottom: 11 })
-                  .backgroundColor(this.splitMode && this.selectedSection === 'icons'
-                    ? $r('app.color.surface_tint')
-                    : $r('app.color.group_bg'))
-                  .onClick(() => {
-                    this.onSelectSection('icons');
-                  })
                 }
-                if (this.matchesFilter('字体 字号 列表 密度 紧凑 排版')) {
-                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
-                  this.settingNavRow(
-                    $r('sys.symbol.textformat'),
-                    '字体与列表密度',
-                    '正文字号、紧凑度与实时排版预览',
-                    `${this.fontSummary()} · ${this.densitySummary()}`,
-                    'typography'
-                  )
-                }
-                if (this.matchesFilter('导航 布局 首页 默认 类别 底栏 高度 标签')) {
-                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
-                  this.settingNavRow(
-                    $r('sys.symbol.rectangle_on_rectangle'),
-                    '导航与布局',
-                    '首页默认展示、底栏高度与标签文字',
-                    this.defaultHomeMode === 'categories' ? '类别优先' : '最新优先',
-                    'navigation'
-                  )
-                }
+                this.settingNavRow(
+                  $r('sys.symbol.textformat'),
+                  '字体与列表密度',
+                  `${this.fontSummary()} · ${this.densitySummary()}`,
+                  'typography'
+                )
               }
-              .width('100%')
-              .borderRadius(18)
-              .clip(true)
-              .backgroundColor($r('app.color.group_bg'))
-              .border({ width: 0.5, color: $r('app.color.border_subtle') })
+              if (this.matchesFilter('导航 布局 首页 默认 类别 底栏 高度 标签')) {
+                if (this.matchesFilter('外观 主题 深色 浅色 强调色 液态玻璃 图标 icon 桌面 浅色 深色 包豪斯 b1 b2 b3 b4 字体 字号 列表 密度 紧凑 排版')) {
+                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
+                }
+                this.settingNavRow(
+                  $r('sys.symbol.rectangle_on_rectangle'),
+                  '导航与布局',
+                  this.defaultHomeMode === 'categories' ? '类别优先' : '最新优先',
+                  'navigation'
+                )
+              }
             }
             .width('100%')
+            .borderRadius(18)
+            .clip(true)
+            .backgroundColor($r('app.color.group_bg'))
+            .border({ width: 0.5, color: $r('app.color.border_subtle') })
           }
 
           // Group 3: Reading & Posting
           if (this.matchesFilter('阅读 楼层 记忆 发帖 图片 压缩 上传 画质')) {
-            Column({ space: 6 }) {
-              this.sectionLabel('阅读与发帖')
-              Column() {
-                if (this.matchesFilter('阅读 楼层 记忆 自动跳转')) {
-                  this.settingNavRow(
-                    $r('sys.symbol.book'),
-                    '阅读体验',
-                    '记住浏览楼层、自动回到上次进度',
-                    this.rememberFloor ? '已开启' : '已关闭',
-                    'reading'
-                  )
-                }
-                if (this.matchesFilter('图片 上传 压缩 画质 发帖 插图')) {
-                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
-                  this.settingNavRow(
-                    $r('sys.symbol.ohos_photo'),
-                    '图片与发帖上传',
-                    '发帖与回帖相册插图压缩清晰度',
-                    this.uploadQualitySummary(),
-                    'media'
-                  )
-                }
+            Column() {
+              if (this.matchesFilter('阅读 楼层 记忆 自动跳转')) {
+                this.settingNavRow(
+                  $r('sys.symbol.book'),
+                  '阅读体验',
+                  this.rememberFloor ? '已开启' : '已关闭',
+                  'reading'
+                )
               }
-              .width('100%')
-              .borderRadius(18)
-              .clip(true)
-              .backgroundColor($r('app.color.group_bg'))
-              .border({ width: 0.5, color: $r('app.color.border_subtle') })
+              if (this.matchesFilter('图片 上传 压缩 画质 发帖 插图')) {
+                if (this.matchesFilter('阅读 楼层 记忆 自动跳转')) {
+                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
+                }
+                this.settingNavRow(
+                  $r('sys.symbol.ohos_photo'),
+                  '图片与发帖上传',
+                  this.uploadQualitySummary(),
+                  'media'
+                )
+              }
             }
             .width('100%')
+            .borderRadius(18)
+            .clip(true)
+            .backgroundColor($r('app.color.group_bg'))
+            .border({ width: 0.5, color: $r('app.color.border_subtle') })
           }
 
           // Group 4: Storage & About
           if (this.matchesFilter('存储 缓存 清理 历史 表情 关于 版本 本地')) {
-            Column({ space: 6 }) {
-              this.sectionLabel('数据与关于')
-              Column() {
-                if (this.matchesFilter('存储 缓存 清理 历史 楼层 表情')) {
-                  this.settingNavRow(
-                    $r('sys.symbol.trash'),
-                    '缓存与阅读记录',
-                    '楼层记忆、搜索历史与官网表情包刷新',
-                    this.trackedCountText(),
-                    'storage'
-                  )
-                }
-                if (this.matchesFilter('关于 版本 美卡论坛 纯本地')) {
-                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
-                  this.settingNavRow(
-                    $r('sys.symbol.info_circle'),
-                    '关于美卡论坛',
-                    '纯本地鸿蒙原生客户端 · v0.5.7',
-                    'v0.5.7',
-                    'about'
-                  )
-                }
+            Column() {
+              if (this.matchesFilter('存储 缓存 清理 历史 楼层 表情')) {
+                this.settingNavRow(
+                  $r('sys.symbol.trash'),
+                  '缓存与阅读记录',
+                  this.trackedCountText(),
+                  'storage'
+                )
               }
-              .width('100%')
-              .borderRadius(18)
-              .clip(true)
-              .backgroundColor($r('app.color.group_bg'))
-              .border({ width: 0.5, color: $r('app.color.border_subtle') })
+              if (this.matchesFilter('关于 版本 美卡论坛 纯本地')) {
+                if (this.matchesFilter('存储 缓存 清理 历史 楼层 表情')) {
+                  Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 56, right: 12 })
+                }
+                this.settingNavRow(
+                  $r('sys.symbol.info_circle'),
+                  '关于美卡论坛',
+                  'v0.5.8',
+                  'about'
+                )
+              }
             }
             .width('100%')
+            .borderRadius(18)
+            .clip(true)
+            .backgroundColor($r('app.color.group_bg'))
+            .border({ width: 0.5, color: $r('app.color.border_subtle') })
           }
         }
         .width('100%')
@@ -621,12 +584,12 @@ export struct SettingsDetailView {
   private activeIconModeSummary(): string {
     const mode = normalizeIconMode(this.appIconMode);
     if (mode === 'light') {
-      return '固定浅色图标';
+      return '固定浅色';
     }
     if (mode === 'dark') {
-      return '固定深色图标';
+      return '固定深色';
     }
-    return `跟随设备深浅 · 当前${this.deviceIsDark ? '深色' : '浅色'}`;
+    return `跟随系统 · ${this.deviceIsDark ? '深色' : '浅色'}`;
   }
 
   private async handleApplyIconChange(pairId: UscfIconPairId, mode: UscfIconMode): Promise<void> {
@@ -723,7 +686,7 @@ export struct SettingsDetailView {
   @Builder
   private accountSectionContent() {
     Column({ space: 14 }) {
-      Column({ space: 14 }) {
+      Column({ space: 12 }) {
         if (this.currentUser) {
           Row({ space: 12 }) {
             AvatarBadge({
@@ -733,30 +696,28 @@ export struct SettingsDetailView {
             })
             Column({ space: 4 }) {
               Row({ space: 6 }) {
-                Text(this.currentUser.name || this.currentUser.username)
+                Text(this.currentUser.name || `@${this.currentUser.username}`)
                   .fontSize(17)
                   .fontWeight(FontWeight.Bold)
                   .fontColor($r('app.color.text_primary'))
                 TrustLevelPill({ trustLevel: this.currentUser.trustLevel })
               }
-              Text(`@${this.currentUser.username}`)
-                .fontSize(13)
-                .fontColor($r('app.color.text_tertiary'))
+              if (this.currentUser.name.length > 0 && this.currentUser.name !== this.currentUser.username) {
+                Text(`@${this.currentUser.username}`)
+                  .fontSize(13)
+                  .fontColor($r('app.color.text_tertiary'))
+              }
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
         } else {
-          Text('尚未登录美卡论坛')
+          Text('未登录美卡论坛')
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.text_primary'))
-          Text('纯本地安全浏览器登录，会话 Cookie 仅保存在本机，不经过任何第三方中转服务器。')
-            .fontSize(13)
-            .lineHeight(20)
-            .fontColor($r('app.color.text_secondary'))
-          Button('立即登录美卡论坛', { type: ButtonType.Capsule })
+          Button('登录美卡论坛', { type: ButtonType.Capsule })
             .width('100%')
             .height(40)
             .fontSize(14)
@@ -777,8 +738,8 @@ export struct SettingsDetailView {
 
       Column({ space: 0 }) {
         Row() {
-          Text('检查 Cloudflare 验证状态')
-            .fontSize(14)
+          Text('Cloudflare 验证')
+            .fontSize(14.5)
             .fontColor($r('app.color.text_primary'))
           Blank()
           SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(14).fontColor([$r('app.color.text_tertiary')])
@@ -792,8 +753,8 @@ export struct SettingsDetailView {
         Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 16, right: 16 })
 
         Row() {
-          Text('在内置浏览器中打开美卡论坛')
-            .fontSize(14)
+          Text('打开网页版')
+            .fontSize(14.5)
             .fontColor($r('app.color.text_primary'))
           Blank()
           SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(14).fontColor([$r('app.color.text_tertiary')])
@@ -807,8 +768,8 @@ export struct SettingsDetailView {
         if (this.currentUser) {
           Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 16, right: 16 })
           Row() {
-            Text('退出登录并清除会话 Cookie')
-              .fontSize(14)
+            Text('退出登录')
+              .fontSize(14.5)
               .fontColor($r('app.color.danger'))
             Blank()
           }
@@ -832,12 +793,11 @@ export struct SettingsDetailView {
     Column({ space: 14 }) {
       // Theme Mode Card
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('深浅模式').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('支持跟随系统或手动固定浅色/深色外观').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('深浅模式')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
           this.segmentBtn('跟随系统', this.themeMode === 'system', () => { AppPreferences.setThemeMode('system'); })
@@ -857,12 +817,11 @@ export struct SettingsDetailView {
 
       // Accent Palette Card
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('主题强调色').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('即时应用于液态玻璃高亮、选中态与发帖按钮').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('主题强调色')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(ACCENT_PALETTE, (choice: AccentChoice) => {
@@ -893,14 +852,13 @@ export struct SettingsDetailView {
       .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
-      // HarmonyOS 7 Liquid Glass Thickness
+      // Liquid Glass Thickness
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('鸿蒙液态玻璃质感').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('调节顶栏、底栏与悬浮回复胶囊的原生折射厚度').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('液态玻璃质感')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
           this.segmentBtn('超薄', this.glassStyleIndex === 0, () => { AppPreferences.setGlassStyleIndex(0); })
@@ -928,29 +886,24 @@ export struct SettingsDetailView {
       // Card 1: Live Active Icon Preview Banner
       Row({ space: 14 }) {
         Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
-          .width(58)
-          .height(58)
-          .borderRadius(15)
+          .width(56)
+          .height(56)
+          .borderRadius(14)
           .objectFit(ImageFit.Cover)
           .draggable(false)
           .border({ width: 0.6, color: $r('app.color.border_subtle') })
         Column({ space: 3 }) {
-          Row({ space: 6 }) {
-            Text(`${findIconPairMeta(this.appIconPair).code} · ${findIconPairMeta(this.appIconPair).zhName}`)
-              .fontSize(16.5)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.text_primary'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
+          Text(`${findIconPairMeta(this.appIconPair).code} · ${findIconPairMeta(this.appIconPair).zhName}`)
+            .fontSize(16.5)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.text_primary'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text(this.activeIconModeSummary())
             .fontSize(12.5)
             .fontColor($r('app.color.text_secondary'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text('浅色 + 深色成对切换 · 默认 B4 Light')
-            .fontSize(11.5)
-            .fontColor(this.accentColor)
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -965,18 +918,11 @@ export struct SettingsDetailView {
       // Card 2: Auto Follow Device Light/Dark Toggle + Optional Manual Lock
       Column({ space: 0 }) {
         Row({ space: 12 }) {
-          Column({ space: 2 }) {
-            Text('图标跟随设备深浅模式')
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.text_primary'))
-            Text('开启后启动应用及系统切换浅色/深色模式时自动切换对应桌面图标')
-              .fontSize(12)
-              .lineHeight(17)
-              .fontColor($r('app.color.text_tertiary'))
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
+          Text('跟随系统深浅模式')
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.text_primary'))
+            .layoutWeight(1)
 
           Toggle({ type: ToggleType.Switch, isOn: this.appIconMode === 'system' })
             .selectedColor(this.accentColor)
@@ -987,18 +933,25 @@ export struct SettingsDetailView {
             })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .constraintSize({ minHeight: 52 })
+        .padding({ left: 16, right: 16, top: 12, bottom: 12 })
         .alignItems(VerticalAlign.Center)
 
         if (this.appIconMode !== 'system') {
           Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 16, right: 16 })
-          Row({ space: 6 }) {
-            this.segmentBtn('固定浅色图标', this.appIconMode === 'light', () => {
-              this.handleApplyIconChange(findIconPairMeta(this.appIconPair).id, 'light');
-            })
-            this.segmentBtn('固定深色图标', this.appIconMode === 'dark', () => {
-              this.handleApplyIconChange(findIconPairMeta(this.appIconPair).id, 'dark');
-            })
+          Row() {
+            Row({ space: 6 }) {
+              this.segmentBtn('浅色', this.appIconMode === 'light', () => {
+                this.handleApplyIconChange(findIconPairMeta(this.appIconPair).id, 'light');
+              })
+              this.segmentBtn('深色', this.appIconMode === 'dark', () => {
+                this.handleApplyIconChange(findIconPairMeta(this.appIconPair).id, 'dark');
+              })
+            }
+            .width('100%')
+            .padding(4)
+            .borderRadius(20)
+            .backgroundColor($r('app.color.elevated_bg'))
           }
           .width('100%')
           .padding({ left: 14, right: 14, top: 10, bottom: 14 })
@@ -1012,19 +965,6 @@ export struct SettingsDetailView {
 
       // Card 3: 4 Paired Light + Dark Icon Groups (8 Icons Total)
       Column({ space: 10 }) {
-        Column({ space: 2 }) {
-          Text('选择一组应用图标（4 组共 8 枚）')
-            .fontSize(15)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.text_primary'))
-          Text('每组均包含浅色与深色两版，点击即可实时切换桌面与应用内图标')
-            .fontSize(12)
-            .fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .padding({ left: 2, bottom: 2 })
-
         ForEach(USCF_ICON_PAIRS, (pair: UscfIconPairMeta) => {
           Row({ space: 12 }) {
             // Paired Light + Dark Thumbnails Side-by-Side
@@ -1058,39 +998,25 @@ export struct SettingsDetailView {
               .alignItems(HorizontalAlign.Center)
             }
 
-            Column({ space: 3 }) {
-              Row({ space: 6 }) {
-                Text(`${pair.code} · ${pair.zhName}`)
-                  .fontSize(15)
-                  .fontWeight(this.appIconPair === pair.id ? FontWeight.Bold : FontWeight.Medium)
-                  .fontColor($r('app.color.text_primary'))
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                if (pair.badge.length > 0) {
-                  Text(pair.badge)
-                    .fontSize(10)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(this.appIconPair === pair.id ? this.accentFg : this.accentColor)
-                    .padding({ left: 6, right: 6, top: 1.5, bottom: 1.5 })
-                    .borderRadius(6)
-                    .backgroundColor(this.appIconPair === pair.id ? this.accentColor : $r('app.color.surface_tint'))
-                }
-              }
-              .alignItems(VerticalAlign.Center)
-
-              Text(pair.subtitle)
-                .fontSize(12)
-                .fontColor($r('app.color.text_secondary'))
+            Row({ space: 6 }) {
+              Text(`${pair.code} · ${pair.zhName}`)
+                .fontSize(15)
+                .fontWeight(this.appIconPair === pair.id ? FontWeight.Bold : FontWeight.Medium)
+                .fontColor($r('app.color.text_primary'))
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-              Text(pair.enName)
-                .fontSize(10.5)
-                .fontColor($r('app.color.text_tertiary'))
-                .maxLines(1)
+              if (pair.badge.length > 0) {
+                Text(pair.badge)
+                  .fontSize(10)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.appIconPair === pair.id ? this.accentFg : this.accentColor)
+                  .padding({ left: 6, right: 6, top: 1.5, bottom: 1.5 })
+                  .borderRadius(6)
+                  .backgroundColor(this.appIconPair === pair.id ? this.accentColor : $r('app.color.surface_tint'))
+              }
             }
             .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
+            .alignItems(VerticalAlign.Center)
 
             if (this.appIconPair === pair.id) {
               SymbolGlyph($r('sys.symbol.checkmark'))
@@ -1126,12 +1052,11 @@ export struct SettingsDetailView {
     Column({ space: 14 }) {
       // Font scale + live preview (Qwitter style)
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('正文字号').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('同步缩放帖子列表标题、正文与引用楼层字号').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('正文字号')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
           this.segmentBtn('小', Math.abs(this.fontScale - 0.9) < 0.02, () => {
@@ -1172,7 +1097,7 @@ export struct SettingsDetailView {
             .fontWeight(FontWeight.Bold)
             .lineHeight(Math.round(20 * this.fontScale))
             .fontColor($r('app.color.text_primary'))
-          Text('这是帖子正文实时预览效果，调节字号后列表标题、楼层正文和引用块都会按比例平滑缩放。')
+          Text('调节字号后，列表标题与帖子正文将按比例实时缩放。')
             .fontSize(Math.round(14 * this.fontScale))
             .lineHeight(Math.round(21 * this.fontScale))
             .fontColor($r('app.color.text_secondary'))
@@ -1192,12 +1117,11 @@ export struct SettingsDetailView {
 
       // List density card
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('帖子列表紧凑度').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('紧凑模式单屏展示更多话题，舒适模式间距更宽松').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('列表密度')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
           this.segmentBtn('紧凑', this.feedDensity === 'compact', () => {
@@ -1228,15 +1152,14 @@ export struct SettingsDetailView {
   private navigationSectionContent() {
     Column({ space: 14 }) {
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('首页默认展示').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('对照美卡论坛网页版默认展示「类别」目录，也可设为直接展示「最新」').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('首页默认展示')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
-          this.segmentBtn('类别目录 (默认)', this.defaultHomeMode === 'categories', () => {
+          this.segmentBtn('类别目录', this.defaultHomeMode === 'categories', () => {
             AppPreferences.setDefaultHomeMode('categories');
           })
           this.segmentBtn('最新帖子', this.defaultHomeMode === 'latest', () => {
@@ -1255,12 +1178,11 @@ export struct SettingsDetailView {
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
 
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('手机悬浮底栏高度').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('单位 vp，平板与 PC 宽屏模式下自动切换为左侧导航栏').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('底栏高度 (vp)')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
           this.segmentBtn('44', this.tabHeight === 44, () => { AppPreferences.setTabBarHeight(44); })
@@ -1275,13 +1197,12 @@ export struct SettingsDetailView {
 
         Divider().strokeWidth(0.5).color($r('app.color.border_subtle'))
 
-        Row() {
-          Column({ space: 2 }) {
-            Text('显示导航栏文字标签').fontSize(14).fontColor($r('app.color.text_primary'))
-            Text('关闭后手机底栏与平板左侧悬浮液态玻璃胶囊均收窄为纯图标').fontSize(11.5).fontColor($r('app.color.text_tertiary'))
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
+        Row({ space: 12 }) {
+          Text('显示导航栏标签')
+            .fontSize(14.5)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.text_primary'))
+            .layoutWeight(1)
 
           Toggle({ type: ToggleType.Switch, isOn: this.showTabLabels })
             .selectedColor(this.accentColor)
@@ -1290,6 +1211,7 @@ export struct SettingsDetailView {
             })
         }
         .width('100%')
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .padding(16)
@@ -1303,31 +1225,23 @@ export struct SettingsDetailView {
   @Builder
   private readingSectionContent() {
     Column({ space: 14 }) {
-      Column({ space: 12 }) {
-        Row() {
-          Column({ space: 3 }) {
-            Text('记住帖子阅读楼层')
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.text_primary'))
-            Text('自动保存每个话题上次看到的楼层，下次打开直接跳转至该楼层并在列表显示「续#N」')
-              .fontSize(12)
-              .lineHeight(18)
-              .fontColor($r('app.color.text_tertiary'))
-          }
+      Row({ space: 12 }) {
+        Text('记住阅读楼层')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.text_primary'))
           .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
 
-          Toggle({ type: ToggleType.Switch, isOn: this.rememberFloor })
-            .selectedColor(this.accentColor)
-            .onChange((isOn: boolean) => {
-              AppPreferences.setRememberFloor(isOn);
-            })
-        }
-        .width('100%')
+        Toggle({ type: ToggleType.Switch, isOn: this.rememberFloor })
+          .selectedColor(this.accentColor)
+          .onChange((isOn: boolean) => {
+            AppPreferences.setRememberFloor(isOn);
+          })
       }
       .width('100%')
-      .padding(16)
+      .constraintSize({ minHeight: 54 })
+      .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+      .alignItems(VerticalAlign.Center)
       .borderRadius(20)
       .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
@@ -1339,12 +1253,11 @@ export struct SettingsDetailView {
   private mediaSectionContent() {
     Column({ space: 14 }) {
       Column({ space: 12 }) {
-        Column({ space: 2 }) {
-          Text('发帖与回帖插图压缩画质').fontSize(15.5).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-          Text('上传至美卡论坛前的本地缩放分辨率与 JPEG 压缩质量').fontSize(12).fontColor($r('app.color.text_tertiary'))
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('上传图片画质')
+          .fontSize(15.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
 
         Row({ space: 6 }) {
           this.segmentBtn('高清 1920p', this.uploadQuality === 'high', () => {
@@ -1377,8 +1290,8 @@ export struct SettingsDetailView {
       Column({ space: 0 }) {
         Row({ space: 10 }) {
           Column({ space: 2 }) {
-            Text('已记忆阅读楼层').fontSize(14.5).fontColor($r('app.color.text_primary'))
-            Text(`当前已本地保存 ${this.floorRev >= 0 ? AppPreferences.getTrackedTopicCount() : 0} 个话题的楼层进度`)
+            Text('阅读楼层记录').fontSize(14.5).fontColor($r('app.color.text_primary'))
+            Text(`${this.floorRev >= 0 ? AppPreferences.getTrackedTopicCount() : 0} 个话题`)
               .fontSize(12)
               .fontColor($r('app.color.text_tertiary'))
           }
@@ -1397,13 +1310,14 @@ export struct SettingsDetailView {
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .alignItems(VerticalAlign.Center)
 
         Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 16, right: 16 })
 
         Row({ space: 10 }) {
           Column({ space: 2 }) {
-            Text('搜索历史记录').fontSize(14.5).fontColor($r('app.color.text_primary'))
-            Text(`当前已保存 ${AppPreferences.getSearchHistoryCount()} 条搜索词`)
+            Text('搜索历史').fontSize(14.5).fontColor($r('app.color.text_primary'))
+            Text(`${AppPreferences.getSearchHistoryCount()} 条`)
               .fontSize(12)
               .fontColor($r('app.color.text_tertiary'))
           }
@@ -1422,13 +1336,14 @@ export struct SettingsDetailView {
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .alignItems(VerticalAlign.Center)
 
         Divider().strokeWidth(0.5).color($r('app.color.border_subtle')).margin({ left: 16, right: 16 })
 
         Row({ space: 10 }) {
           Column({ space: 2 }) {
-            Text('官网表情包与回应目录').fontSize(14.5).fontColor($r('app.color.text_primary'))
-            Text(`当前已载入 ${EmojiStore.getCustomStickers().length} 个泥潭专属贴纸与 ${EmojiStore.getValidReactions().length} 种回应`)
+            Text('表情包目录').fontSize(14.5).fontColor($r('app.color.text_primary'))
+            Text(`${EmojiStore.getCustomStickers().length} 贴纸 · ${EmojiStore.getValidReactions().length} 回应`)
               .fontSize(12)
               .fontColor($r('app.color.text_tertiary'))
           }
@@ -1446,6 +1361,7 @@ export struct SettingsDetailView {
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .borderRadius(20)
@@ -1458,28 +1374,22 @@ export struct SettingsDetailView {
   @Builder
   private aboutSectionContent() {
     Column({ space: 14 }) {
-      Column({ space: 10 }) {
+      Column({ space: 8 }) {
         Image(appIconResource(this.appIconPair, this.deviceIsDark, this.appIconMode))
           .width(64)
           .height(64)
           .borderRadius(16)
-        Text('美卡论坛 · 鸿蒙客户端')
+        Text('美卡论坛')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.text_primary'))
-        Text('版本 0.5.7 · 包名 com.cex.uscf')
+        Text('v0.5.8 · com.cex.uscf')
           .fontSize(12.5)
           .fontColor($r('app.color.text_tertiary'))
-        Text('100% 纯本地原生 ArkUI + 同源安全会话架构，不接入任何第三方云中转或统计 SDK。')
-          .fontSize(13)
-          .lineHeight(20)
-          .textAlign(TextAlign.Center)
-          .fontColor($r('app.color.text_secondary'))
-          .padding({ left: 8, right: 8 })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Center)
-      .padding(22)
+      .padding(24)
       .borderRadius(20)
       .backgroundColor($r('app.color.group_bg'))
       .border({ width: 0.5, color: $r('app.color.border_subtle') })
