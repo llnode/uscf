@@ -1,5 +1,4 @@
 import { CircleShape, uiMaterial } from '@kit.ArkUI';
-import { deviceInfo } from '@kit.BasicServicesKit';
 import {
   DEFAULT_ACCENT_HEX,
   DEFAULT_GLASS_STYLE_INDEX,
@@ -18,18 +17,13 @@ const IMMERSIVE_STYLE_TABLE: uiMaterial.ImmersiveStyle[] = [
   uiMaterial.ImmersiveStyle.THICK
 ];
 
-let cachedGlassSupport: boolean | undefined = undefined;
+// Always default-enabled on HarmonyOS; never gate on sdkApiVersion or isImmersiveMaterialSupported(),
+// which can falsely return false on supported HarmonyOS 6/7 devices. Only genuine runtime exceptions
+// thrown by ImmersiveMaterial construction/application trigger a local per-control fallback.
+export const HAS_SYSTEM_GLASS: boolean = true;
 
 export function isSystemGlassSupported(): boolean {
-  if (cachedGlassSupport !== undefined) {
-    return cachedGlassSupport;
-  }
-  try {
-    cachedGlassSupport = deviceInfo.sdkApiVersion >= 26 && uiMaterial.isImmersiveMaterialSupported();
-  } catch (_) {
-    cachedGlassSupport = false;
-  }
-  return cachedGlassSupport;
+  return HAS_SYSTEM_GLASS;
 }
 
 export function resolveImmersiveStyle(styleIndex: number): uiMaterial.ImmersiveStyle {
@@ -38,88 +32,131 @@ export function resolveImmersiveStyle(styleIndex: number): uiMaterial.ImmersiveS
 }
 
 const CACHED_HEADER_MATERIALS: Map<number, uiMaterial.ImmersiveMaterial> = new Map<number, uiMaterial.ImmersiveMaterial>();
+const CACHED_TINTED_MATERIALS: Map<string, uiMaterial.ImmersiveMaterial> = new Map<string, uiMaterial.ImmersiveMaterial>();
 const CACHED_HEADER_MODIFIERS: Map<number, SystemGlassModifier> = new Map<number, SystemGlassModifier>();
 let cachedOverlayMaterial: uiMaterial.ImmersiveMaterial | undefined = undefined;
 let cachedMenuMaterial: uiMaterial.ImmersiveMaterial | undefined = undefined;
 let cachedDarkOverlayModifier: SystemGlassModifier | undefined = undefined;
 
 // HarmonyOS 7 Liquid Glass material (cached singletons prevent GPU shader re-allocation & device heating).
-export function createHeaderGlassMaterial(styleIndex: number): uiMaterial.ImmersiveMaterial {
+export function createHeaderGlassMaterial(styleIndex: number): uiMaterial.ImmersiveMaterial | undefined {
   const key = Math.max(0, Math.min(IMMERSIVE_STYLE_TABLE.length - 1, Math.floor(styleIndex)));
   const hit = CACHED_HEADER_MATERIALS.get(key);
   if (hit) {
     return hit;
   }
-  const mat = new uiMaterial.ImmersiveMaterial({
-    style: resolveImmersiveStyle(key),
-    materialColor: Color.Transparent,
-    colorInvert: false,
-    applyShadow: false,
-    interactive: false
-  });
-  CACHED_HEADER_MATERIALS.set(key, mat);
-  return mat;
-}
-
-export function createOverlayGlassMaterial(): uiMaterial.ImmersiveMaterial {
-  if (!cachedOverlayMaterial) {
-    cachedOverlayMaterial = new uiMaterial.ImmersiveMaterial({
-      style: uiMaterial.ImmersiveStyle.ULTRA_THIN,
+  try {
+    const mat = new uiMaterial.ImmersiveMaterial({
+      style: resolveImmersiveStyle(key),
       materialColor: Color.Transparent,
       colorInvert: false,
       applyShadow: false,
       interactive: false
     });
+    CACHED_HEADER_MATERIALS.set(key, mat);
+    return mat;
+  } catch (_) {
+    // Local fallback only; never globally disable Tabs.barFloatingStyle or other glass controls.
+    return undefined;
+  }
+}
+
+export function createOverlayGlassMaterial(): uiMaterial.ImmersiveMaterial | undefined {
+  if (!cachedOverlayMaterial) {
+    try {
+      cachedOverlayMaterial = new uiMaterial.ImmersiveMaterial({
+        style: uiMaterial.ImmersiveStyle.ULTRA_THIN,
+        materialColor: Color.Transparent,
+        colorInvert: false,
+        applyShadow: false,
+        interactive: false
+      });
+    } catch (_) {
+      return undefined;
+    }
   }
   return cachedOverlayMaterial;
 }
 
-export function createMenuGlassMaterial(): uiMaterial.ImmersiveMaterial {
+export function createMenuGlassMaterial(): uiMaterial.ImmersiveMaterial | undefined {
   if (!cachedMenuMaterial) {
-    cachedMenuMaterial = new uiMaterial.ImmersiveMaterial({
-      style: uiMaterial.ImmersiveStyle.REGULAR,
-      materialColor: Color.Transparent,
-      colorInvert: false,
-      applyShadow: false,
-      interactive: false
-    });
+    try {
+      cachedMenuMaterial = new uiMaterial.ImmersiveMaterial({
+        style: uiMaterial.ImmersiveStyle.REGULAR,
+        materialColor: Color.Transparent,
+        colorInvert: false,
+        applyShadow: false,
+        interactive: false
+      });
+    } catch (_) {
+      return undefined;
+    }
   }
   return cachedMenuMaterial;
 }
 
+export function menuGlassOptions(): ContextMenuOptions | undefined {
+  const mat = createMenuGlassMaterial();
+  return mat ? { systemMaterial: mat } : undefined;
+}
+
+function createTintedGlassMaterial(
+  style: uiMaterial.ImmersiveStyle,
+  tintColor: ResourceColor
+): uiMaterial.ImmersiveMaterial | undefined {
+  const cacheKey = `${style}_${String(tintColor)}`;
+  const hit = CACHED_TINTED_MATERIALS.get(cacheKey);
+  if (hit) {
+    return hit;
+  }
+  try {
+    const mat = new uiMaterial.ImmersiveMaterial({
+      style: style,
+      materialColor: tintColor,
+      colorInvert: false,
+      applyShadow: false,
+      interactive: false
+    });
+    CACHED_TINTED_MATERIALS.set(cacheKey, mat);
+    return mat;
+  } catch (_) {
+    return undefined;
+  }
+}
+
 // Use ONLY inside Navigation().title(...) or Tabs.barFloatingStyle / bindMenu / bindPopup scopes!
 export class SystemGlassModifier implements AttributeModifier<CommonAttribute> {
-  private styleIndex: number;
+  private materialGetter?: () => uiMaterial.ImmersiveMaterial | undefined;
   private rimColor: ResourceColor;
-  private materialTint: ResourceColor;
+  private fallbackColor: ResourceColor;
 
   constructor(
-    styleIndex: number = DEFAULT_GLASS_STYLE_INDEX,
+    materialGetter?: () => uiMaterial.ImmersiveMaterial | undefined,
     rimColor: ResourceColor = $r('app.color.glass_border'),
-    materialTint: ResourceColor = Color.Transparent
+    fallbackColor: ResourceColor = $r('app.color.glass_fallback')
   ) {
-    this.styleIndex = styleIndex;
+    this.materialGetter = materialGetter;
     this.rimColor = rimColor;
-    this.materialTint = materialTint;
+    this.fallbackColor = fallbackColor;
   }
 
   applyNormalAttribute(instance: CommonAttribute): void {
-    if (isSystemGlassSupported()) {
-      const mat = this.materialTint === Color.Transparent
-        ? createHeaderGlassMaterial(this.styleIndex)
-        : new uiMaterial.ImmersiveMaterial({
-          style: resolveImmersiveStyle(this.styleIndex),
-          materialColor: this.materialTint,
-          colorInvert: false,
-          applyShadow: false,
-          interactive: false
-        });
-      instance.systemMaterial(mat);
-      instance.border({ width: 0.75, color: this.rimColor });
-    } else {
-      instance.backgroundColor($r('app.color.glass_fallback'));
-      instance.border({ width: 0.75, color: this.rimColor });
+    let applied = false;
+    if (this.materialGetter) {
+      try {
+        const mat = this.materialGetter();
+        if (mat) {
+          instance.systemMaterial(mat);
+          applied = true;
+        }
+      } catch (_) {
+        // Local fallback only; never globally disable Tabs.barFloatingStyle or other glass controls.
+      }
     }
+    if (!applied) {
+      instance.backgroundColor(this.fallbackColor);
+    }
+    instance.border({ width: 0.75, color: this.rimColor });
   }
 }
 
@@ -129,14 +166,22 @@ export function headerGlassModifier(styleIndex: number = DEFAULT_GLASS_STYLE_IND
   if (hit) {
     return hit;
   }
-  const mod = new SystemGlassModifier(key, $r('app.color.glass_border'), Color.Transparent);
+  const mod = new SystemGlassModifier(
+    () => createHeaderGlassMaterial(key),
+    $r('app.color.glass_border'),
+    $r('app.color.glass_fallback')
+  );
   CACHED_HEADER_MODIFIERS.set(key, mod);
   return mod;
 }
 
 export function darkOverlayGlassModifier(): SystemGlassModifier {
   if (!cachedDarkOverlayModifier) {
-    cachedDarkOverlayModifier = new SystemGlassModifier(0, '#2EFFFFFF', Color.Transparent);
+    cachedDarkOverlayModifier = new SystemGlassModifier(
+      () => createOverlayGlassMaterial(),
+      '#2EFFFFFF',
+      '#8014171A'
+    );
   }
   return cachedDarkOverlayModifier;
 }
@@ -155,25 +200,24 @@ export struct LiquidGlassBackdrop {
     Row() {}.height(1).accessibilityLevel('no-hide-descendants')
   }
 
-  private buildMaterial(): uiMaterial.ImmersiveMaterial {
+  private buildMaterial(): uiMaterial.ImmersiveMaterial | undefined {
     if (this.darkOverlay && this.tintColor === Color.Transparent) {
       return createOverlayGlassMaterial();
     }
     if (this.tintColor === Color.Transparent) {
       return createHeaderGlassMaterial(this.glassStyleIndex);
     }
-    return new uiMaterial.ImmersiveMaterial({
-      style: this.darkOverlay ? uiMaterial.ImmersiveStyle.ULTRA_THIN : resolveImmersiveStyle(this.glassStyleIndex),
-      materialColor: this.tintColor,
-      colorInvert: false,
-      applyShadow: false,
-      interactive: false
-    });
+    const style = this.darkOverlay ? uiMaterial.ImmersiveStyle.ULTRA_THIN : resolveImmersiveStyle(this.glassStyleIndex);
+    return createTintedGlassMaterial(style, this.tintColor);
+  }
+
+  private hasMaterial(): boolean {
+    return this.buildMaterial() !== undefined;
   }
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (isSystemGlassSupported()) {
+      if (this.hasMaterial()) {
         Tabs({ barPosition: BarPosition.End }) {
           TabContent() {
             Column() {}.backgroundColor(Color.Transparent)
@@ -333,13 +377,17 @@ export struct LiquidGlassFab {
     Row() {}.height(1).accessibilityLevel('no-hide-descendants')
   }
 
-  private fabMaterial(): uiMaterial.ImmersiveMaterial {
+  private fabMaterial(): uiMaterial.ImmersiveMaterial | undefined {
     return createHeaderGlassMaterial(this.glassStyleIndex);
+  }
+
+  private hasFabMaterial(): boolean {
+    return this.fabMaterial() !== undefined;
   }
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (isSystemGlassSupported()) {
+      if (this.hasFabMaterial()) {
         Tabs({ barPosition: BarPosition.End }) {
           TabContent() {}.backgroundColor(Color.Transparent).tabBar(this.materialAnchor)
         }
@@ -450,8 +498,12 @@ export struct FloatingGlassTabDock {
     return 8 + this.bottomInset;
   }
 
-  private dockMaterial(): uiMaterial.ImmersiveMaterial {
+  private dockMaterial(): uiMaterial.ImmersiveMaterial | undefined {
     return createHeaderGlassMaterial(this.glassStyleIndex);
+  }
+
+  private hasDockMaterial(): boolean {
+    return this.dockMaterial() !== undefined;
   }
 
   @Builder
@@ -483,7 +535,7 @@ export struct FloatingGlassTabDock {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
-      if (isSystemGlassSupported()) {
+      if (this.hasDockMaterial()) {
         Tabs({ barPosition: BarPosition.End, index: this.activeSlotPosition() }) {
           ForEach(USCF_FLOATING_TABS, (item: FloatingTabItemSpec) => {
             TabContent() {}

@@ -6,7 +6,7 @@ import {
   STORAGE_ACCENT_FG,
   STORAGE_GLASS_STYLE
 } from '../service/AppPreferences';
-import { createMenuGlassMaterial, headerGlassModifier, isSystemGlassSupported } from './UscfGlassKit';
+import { createMenuGlassMaterial, headerGlassModifier } from './UscfGlassKit';
 
 // Tiktoq-style adaptive Liquid Glass segmented button group (hosted inside Navigation().title).
 // Automatically shows all buttons when space permits, and smoothly folds overflow choices behind
@@ -110,7 +110,7 @@ export struct TiktoqSortPill {
           placement: Placement.BottomRight,
           enableArrow: false,
           radius: 18,
-          systemMaterial: isSystemGlassSupported() ? createMenuGlassMaterial() : undefined,
+          systemMaterial: createMenuGlassMaterial(),
           onStateChange: (ev) => {
             if (!ev.isVisible) {
               this.popupOpen = false;

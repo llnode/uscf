@@ -552,5 +552,104 @@ test('AppIconPolicy resolves 4 Light/Dark pairs defaulting to B4 Light and match
   }
 });
 
+test('Liquid Glass is always default-enabled without hardware/API gates or global kill-switches', () => {
+  const readEts = (rel) => fs.readFileSync(path.join(etsRoot, rel), 'utf8');
+  const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const moduleJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'entry', 'src', 'main', 'module.json5'), 'utf8'));
+  const metadata = moduleJson.module?.metadata || [];
+  assert.ok(
+    metadata.some((item) => item.name === 'ohos.arkui.UIMaterial.state' && item.value === 'enable'),
+    'entry/src/main/module.json5 must declare ohos.arkui.UIMaterial.state = "enable"'
+  );
+
+  const glassKit = readEts('components/UscfGlassKit.ets');
+  const glassKitCode = stripComments(glassKit);
+  assert.ok(glassKitCode.includes('export const HAS_SYSTEM_GLASS: boolean = true;'));
+  assert.ok(glassKitCode.includes('return HAS_SYSTEM_GLASS;'));
+  assert.ok(glassKitCode.includes('private materialGetter?: () => uiMaterial.ImmersiveMaterial | undefined;'));
+  assert.ok(glassKitCode.includes('() => createHeaderGlassMaterial(key)'));
+  assert.ok(glassKitCode.includes('() => createOverlayGlassMaterial()'));
+  assert.ok(glassKitCode.includes('export function menuGlassOptions(): ContextMenuOptions | undefined'));
+  assert.ok(glassKitCode.includes('.barFloatingStyle({'));
+
+  // Forbidden hardware/API gates and global kill-switches in glass kit
+  const forbiddenKitTokens = [
+    'deviceInfo',
+    'sdkApiVersion',
+    'apiAvailable',
+    'isImmersiveMaterialSupported',
+    'getMaterialInfo',
+    'MaterialState.DISABLE',
+    'getGlobalMaterialLevel',
+    'MaterialLevel.SMOOTH',
+    'hdsMaterial',
+    'getSystemMaterialTypes',
+    'cachedGlassSupport',
+    'systemGlassDisabled',
+    'glassFallbackTriggered',
+    'runtimeFailed'
+  ];
+  for (const token of forbiddenKitTokens) {
+    assert.ok(!glassKitCode.includes(token), `UscfGlassKit.ets must not contain forbidden gate/kill-switch: ${token}`);
+  }
+
+  // Every material constructor call in UscfGlassKit.ets must be guarded by try/catch
+  const newMatMatches = glassKitCode.match(/new uiMaterial\.ImmersiveMaterial\(/g) || [];
+  assert.ok(newMatMatches.length >= 4);
+  const tryMatches = glassKitCode.match(/try\s*\{/g) || [];
+  assert.ok(tryMatches.length >= newMatMatches.length + 1, 'Material constructors and applyNormalAttribute must use try/catch');
+
+  // Ensure all UI surfaces stay default-enabled without probing gates
+  const uiFiles = [
+    'components/TiktoqSortPill.ets',
+    'components/PostItemView.ets',
+    'components/Modals.ets',
+    'pages/HomeTab.ets',
+    'pages/TopicDetailView.ets',
+    'pages/Index.ets',
+    'pages/CategoryTopicsView.ets',
+    'pages/CategoriesTab.ets',
+    'pages/MeTab.ets',
+    'pages/NotificationsTab.ets',
+    'pages/SearchTab.ets',
+    'pages/SettingsView.ets',
+    'pages/UserProfileView.ets'
+  ];
+  const forbiddenUiTokens = [
+    'isSystemGlassSupported',
+    'sdkApiVersion',
+    'apiAvailable',
+    'isImmersiveMaterialSupported',
+    'getMaterialInfo',
+    'MaterialState.DISABLE',
+    'getGlobalMaterialLevel',
+    'MaterialLevel.SMOOTH',
+    'hdsMaterial',
+    'getSystemMaterialTypes'
+  ];
+  for (const rel of uiFiles) {
+    const code = stripComments(readEts(rel));
+    for (const token of forbiddenUiTokens) {
+      assert.ok(!code.includes(token), `${rel} must not gate liquid glass with ${token}`);
+    }
+  }
+
+  // Verify key liquid glass surfaces remain wired
+  assert.ok(stripComments(readEts('components/TiktoqSortPill.ets')).includes('systemMaterial: createMenuGlassMaterial()'));
+  assert.ok(stripComments(readEts('components/TiktoqSortPill.ets')).includes('headerGlassModifier(this.glassStyleIndex)'));
+  assert.ok(stripComments(readEts('components/PostItemView.ets')).includes('systemMaterial: createMenuGlassMaterial()'));
+  assert.ok(stripComments(readEts('pages/HomeTab.ets')).includes('menuGlassOptions()'));
+  assert.ok(stripComments(readEts('pages/HomeTab.ets')).includes('LiquidGlassFab({'));
+  assert.ok(stripComments(readEts('pages/TopicDetailView.ets')).includes('menuGlassOptions()'));
+  assert.ok(stripComments(readEts('pages/TopicDetailView.ets')).includes('LiquidGlassBackdrop({'));
+  assert.ok(stripComments(readEts('pages/Index.ets')).includes('FloatingGlassTabDock({'));
+  assert.ok((stripComments(readEts('pages/Index.ets')).match(/headerGlassModifier\(this\.glassStyleIndex\)/g) || []).length >= 2);
+  assert.ok(stripComments(readEts('components/Modals.ets')).includes('LiquidGlassButton({'));
+
+  // Default glass style stays enabled (THIN = 1)
+  assert.ok(stripComments(readEts('service/AppPreferences.ets')).includes('export const DEFAULT_GLASS_STYLE_INDEX: number = 1;'));
+  assert.ok(!stripComments(readEts('pages/SettingsView.ets')).includes('.enabled(false)'));
+});
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
 console.log(`\nALL ${passed} UNIT TESTS PASSED.`);

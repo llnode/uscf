@@ -6,7 +6,7 @@ import { DEFAULT_ACCENT_HEX, STORAGE_ACCENT_COLOR, STORAGE_ACCENT_FG } from '../
 import { EmojiStore, STORAGE_EMOJI_CATALOG_REV } from '../service/EmojiStore';
 import { AvatarBadge, TrustLevelPill } from './CommonWidgets';
 import { PostContentRenderer } from './PostContentRenderer';
-import { createMenuGlassMaterial, isSystemGlassSupported } from './UscfGlassKit';
+import { createMenuGlassMaterial } from './UscfGlassKit';
 
 // High-density Qly-style reply row:
 // - Continuous flat surface + 0.5vp hairline bottom divider (no heavy outer box gaps)
@@ -276,7 +276,7 @@ export struct PostItemView {
                 placement: Placement.Top,
                 enableArrow: false,
                 radius: 20,
-                systemMaterial: isSystemGlassSupported() ? createMenuGlassMaterial() : undefined,
+                systemMaterial: createMenuGlassMaterial(),
                 onStateChange: (ev) => {
                   if (!ev.isVisible) {
                     this.showReactionPicker = false;

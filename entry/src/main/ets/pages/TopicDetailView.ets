@@ -3,10 +3,9 @@ import { EmojiPickerPanel } from '../components/EmojiPickerPanel';
 import { ComposeTopicOverlay, FloorJumpOverlay } from '../components/Modals';
 import { PostItemView } from '../components/PostItemView';
 import {
-  createMenuGlassMaterial,
   headerGlassModifier,
-  isSystemGlassSupported,
-  LiquidGlassBackdrop
+  LiquidGlassBackdrop,
+  menuGlassOptions
 } from '../components/UscfGlassKit';
 import { formatCompactCount, parseInternalTopicLink } from '../core/DiscourseParsers';
 import { APP_STORAGE_BOTTOM_INSET, APP_STORAGE_TOP_INSET } from '../EntryAbility';
@@ -591,7 +590,7 @@ export struct TopicDetailView {
           .backgroundColor(Color.Transparent)
           .bindMenu(
             this.buildTopicMoreMenu(),
-            isSystemGlassSupported() ? { systemMaterial: createMenuGlassMaterial() } : undefined
+            menuGlassOptions()
           )
         }
         .height(40)

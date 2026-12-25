@@ -2,10 +2,9 @@ import { BridgeStatusBanner, EmptyStateView } from '../components/CommonWidgets'
 import { TiktoqSortPill } from '../components/TiktoqSortPill';
 import { TopicCard } from '../components/TopicCard';
 import {
-  createMenuGlassMaterial,
   headerGlassModifier,
-  isSystemGlassSupported,
-  LiquidGlassFab
+  LiquidGlassFab,
+  menuGlassOptions
 } from '../components/UscfGlassKit';
 import { AppLogger } from '../core/AppLogger';
 import { formatCompactCount } from '../core/DiscourseParsers';
@@ -565,7 +564,7 @@ export struct HomeTab {
                       .backgroundColor($r('app.color.surface_tint'))
                       .bindMenu(
                         this.buildPeriodMenu(),
-                        isSystemGlassSupported() ? { systemMaterial: createMenuGlassMaterial() } : undefined
+                        menuGlassOptions()
                       )
                       Blank()
                     }

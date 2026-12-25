@@ -492,8 +492,8 @@ export struct SettingsRootView {
                   this.settingNavRow(
                     $r('sys.symbol.info_circle'),
                     '关于美卡论坛',
-                    '纯本地鸿蒙原生客户端 · v0.5.6',
-                    'v0.5.6',
+                    '纯本地鸿蒙原生客户端 · v0.5.7',
+                    'v0.5.7',
                     'about'
                   )
                 }
@@ -1467,7 +1467,7 @@ export struct SettingsDetailView {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.text_primary'))
-        Text('版本 0.5.6 · 包名 com.cex.uscf')
+        Text('版本 0.5.7 · 包名 com.cex.uscf')
           .fontSize(12.5)
           .fontColor($r('app.color.text_tertiary'))
         Text('100% 纯本地原生 ArkUI + 同源安全会话架构，不接入任何第三方云中转或统计 SDK。')
