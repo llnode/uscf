@@ -22,8 +22,61 @@ const IMMERSIVE_STYLE_TABLE: uiMaterial.ImmersiveStyle[] = [
 // thrown by ImmersiveMaterial construction/application trigger a local per-control fallback.
 export const HAS_SYSTEM_GLASS: boolean = true;
 
+let cachedDeviceGlassSupported: boolean | undefined = undefined;
+
 export function isSystemGlassSupported(): boolean {
-  return HAS_SYSTEM_GLASS;
+  if (!HAS_SYSTEM_GLASS) {
+    return false;
+  }
+  if (cachedDeviceGlassSupported !== undefined) {
+    return cachedDeviceGlassSupported;
+  }
+  try {
+    const supported = uiMaterial.isImmersiveMaterialSupported();
+    if (supported === false) {
+      try {
+        const info = uiMaterial.getMaterialInfo();
+        const level = uiMaterial.getGlobalMaterialLevel();
+        if (info !== undefined || level !== undefined) {
+          cachedDeviceGlassSupported = false;
+          return false;
+        }
+      } catch (_) {
+        return true;
+      }
+      return false;
+    }
+    try {
+      const info = uiMaterial.getMaterialInfo();
+      if (info && info.state === uiMaterial.MaterialState.DISABLE) {
+        cachedDeviceGlassSupported = false;
+        return false;
+      }
+    } catch (_) {}
+    try {
+      const level = uiMaterial.getGlobalMaterialLevel();
+      if (level === uiMaterial.MaterialLevel.SMOOTH) {
+        cachedDeviceGlassSupported = false;
+        return false;
+      }
+    } catch (_) {}
+    if (supported === true) {
+      cachedDeviceGlassSupported = true;
+      return true;
+    }
+  } catch (_) {
+    try {
+      if (typeof uiMaterial.ImmersiveMaterial !== 'function') {
+        cachedDeviceGlassSupported = false;
+        return false;
+      }
+    } catch (__) {
+      cachedDeviceGlassSupported = false;
+      return false;
+    }
+    return true;
+  }
+  return true;
 }
 
 export function resolveImmersiveStyle(styleIndex: number): uiMaterial.ImmersiveStyle {
@@ -40,6 +93,9 @@ let cachedDarkOverlayModifier: SystemGlassModifier | undefined = undefined;
 
 // HarmonyOS 7 Liquid Glass material (cached singletons prevent GPU shader re-allocation & device heating).
 export function createHeaderGlassMaterial(styleIndex: number): uiMaterial.ImmersiveMaterial | undefined {
+  if (!isSystemGlassSupported()) {
+    return undefined;
+  }
   const key = Math.max(0, Math.min(IMMERSIVE_STYLE_TABLE.length - 1, Math.floor(styleIndex)));
   const hit = CACHED_HEADER_MATERIALS.get(key);
   if (hit) {
@@ -62,6 +118,9 @@ export function createHeaderGlassMaterial(styleIndex: number): uiMaterial.Immers
 }
 
 export function createOverlayGlassMaterial(): uiMaterial.ImmersiveMaterial | undefined {
+  if (!isSystemGlassSupported()) {
+    return undefined;
+  }
   if (!cachedOverlayMaterial) {
     try {
       cachedOverlayMaterial = new uiMaterial.ImmersiveMaterial({
@@ -79,6 +138,9 @@ export function createOverlayGlassMaterial(): uiMaterial.ImmersiveMaterial | und
 }
 
 export function createMenuGlassMaterial(): uiMaterial.ImmersiveMaterial | undefined {
+  if (!isSystemGlassSupported()) {
+    return undefined;
+  }
   if (!cachedMenuMaterial) {
     try {
       cachedMenuMaterial = new uiMaterial.ImmersiveMaterial({
@@ -104,6 +166,9 @@ function createTintedGlassMaterial(
   style: uiMaterial.ImmersiveStyle,
   tintColor: ResourceColor
 ): uiMaterial.ImmersiveMaterial | undefined {
+  if (!isSystemGlassSupported()) {
+    return undefined;
+  }
   const cacheKey = `${style}_${String(tintColor)}`;
   const hit = CACHED_TINTED_MATERIALS.get(cacheKey);
   if (hit) {
@@ -201,6 +266,9 @@ export struct LiquidGlassBackdrop {
   }
 
   private buildMaterial(): uiMaterial.ImmersiveMaterial | undefined {
+    if (!isSystemGlassSupported()) {
+      return undefined;
+    }
     if (this.darkOverlay && this.tintColor === Color.Transparent) {
       return createOverlayGlassMaterial();
     }
