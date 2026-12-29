@@ -14,7 +14,7 @@ import {
   STORAGE_TAB_HEIGHT
 } from '../service/AppPreferences';
 import { UscfApiService } from '../service/UscfApiService';
-import { findCategoryById } from '../state/AppStore';
+import { BasicDataSource, findCategoryById } from '../state/AppStore';
 
 const QUICK_SEARCH_TAGS: string[] = [
   'Chase 5/24',
@@ -47,7 +47,7 @@ export struct SearchTab {
 
   @State private queryText: string = '';
   @State private history: string[] = [];
-  @State private hits: SearchHit[] = [];
+  @State private hitCount: number = 0;
   @State private hasMore: boolean = false;
   @State private currentPage: number = 1;
   @State private isSearching: boolean = false;
@@ -55,6 +55,7 @@ export struct SearchTab {
   @State private errorMsg: string = '';
 
   private api: UscfApiService = UscfApiService.getInstance();
+  private hitSource: BasicDataSource<SearchHit> = new BasicDataSource<SearchHit>();
 
   aboutToAppear(): void {
     this.history = AppPreferences.getSearchHistory();
@@ -82,10 +83,11 @@ export struct SearchTab {
     try {
       const res = await this.api.search(clean, targetPage);
       if (reset) {
-        this.hits = res.hits;
+        this.hitSource.setData(res.hits);
       } else {
-        this.hits = this.hits.concat(res.hits);
+        this.hitSource.appendData(res.hits);
       }
+      this.hitCount = this.hitSource.totalCount();
       this.currentPage = targetPage;
       this.hasMore = res.hasMore;
       this.searchedOnce = true;
@@ -163,7 +165,8 @@ export struct SearchTab {
           .onClick(() => {
             this.queryText = '';
             this.searchedOnce = false;
-            this.hits = [];
+            this.hitSource.setData([]);
+            this.hitCount = 0;
           })
         }
 
@@ -288,7 +291,7 @@ export struct SearchTab {
         .align(Alignment.TopStart)
         .width('100%')
         .height('100%')
-      } else if (this.hits.length === 0 && !this.isSearching) {
+      } else if (this.hitCount === 0 && !this.isSearching) {
         Column() {
           Column().height(this.topInset + 64)
           EmptyStateView({
@@ -309,7 +312,7 @@ export struct SearchTab {
             Column().height(this.topInset + 56)
           }
 
-          ForEach(this.hits, (hit: SearchHit) => {
+          LazyForEach(this.hitSource, (hit: SearchHit) => {
             ListItem() {
               Column({ space: 8 }) {
                 Row({ space: 6 }) {

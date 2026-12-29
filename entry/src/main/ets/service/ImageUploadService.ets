@@ -49,7 +49,7 @@ export class ImageUploadService {
   }
 
   private static async uploadSingleUri(uri: string, idx: number): Promise<UploadedImageAsset> {
-    const file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+    const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY);
     let encodedBase64 = '';
     let filename = `uscf_${Date.now()}_${idx}.jpg`;
     let mimeType = 'image/jpeg';
@@ -84,7 +84,7 @@ export class ImageUploadService {
             const packOpts: image.PackingOption = { format: 'image/jpeg', quality: jpegQuality };
             const arrayBuf = await packer.packToData(pixelMap, packOpts);
             const helper = new util.Base64Helper();
-            encodedBase64 = helper.encodeToStringSync(new Uint8Array(arrayBuf));
+            encodedBase64 = await helper.encodeToString(new Uint8Array(arrayBuf));
           } finally {
             packer.release();
           }
@@ -96,12 +96,12 @@ export class ImageUploadService {
       }
     } catch (imgErr) {
       AppLogger.warn(`Image transcode fallback to raw bytes: ${String(imgErr)}`);
-      const stat = fs.statSync(file.fd);
+      const stat: fs.Stat = await fs.stat(file.fd);
       const size = Math.min(stat.size, 8 * 1024 * 1024);
       const buf = new ArrayBuffer(size);
-      fs.readSync(file.fd, buf);
+      await fs.read(file.fd, buf);
       const helper = new util.Base64Helper();
-      encodedBase64 = helper.encodeToStringSync(new Uint8Array(buf));
+      encodedBase64 = await helper.encodeToString(new Uint8Array(buf));
       const lowerUri = uri.toLowerCase();
       if (lowerUri.endsWith('.png')) {
         mimeType = 'image/png';
@@ -115,7 +115,7 @@ export class ImageUploadService {
       }
     } finally {
       try {
-        fs.closeSync(file);
+        await fs.close(file);
       } catch (_) {
         // Ignore close error
       }
